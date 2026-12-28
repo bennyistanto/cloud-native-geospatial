@@ -1,0 +1,195 @@
+# Bab 7, edisi Bahasa Indonesia. Build: python tools/i18n.py build 7
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch07.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 7
+source: en/07-tuning-cogs.ipynb
+code:
+  "window = [west, north, east, south]                                  # GDAL wants the upper left corner first": "window = [west, north, east, south]                                  # GDAL meminta sudut kiri atas lebih dulu"
+  "    \"\"\"Write a COG and return its path and the seconds it took.\"\"\"": "    \"\"\"Tulis sebuah COG, lalu kembalikan path-nya dan lamanya dalam detik.\"\"\""
+  "    \"\"\"Mean requests and kilobytes for one window, each time from an empty cache.\"\"\"": "    \"\"\"Rata-rata permintaan dan kilobyte untuk satu jendela, setiap kali dari cache kosong.\"\"\""
+  "    \"\"\"The overview where one pixel stands for about factor by factor.\"\"\"": "    \"\"\"Overview yang satu pikselnya mewakili kira-kira factor kali factor piksel.\"\"\""
+  "PIXEL = 30.9                                                          # metres, near enough for a comparison": "PIXEL = 30.9                                                          # meter, cukup dekat untuk perbandingan"
+  "    \"\"\"Slope in degrees.\"\"\"": "    \"\"\"Kemiringan dalam derajat.\"\"\""
+  "flat = (true_slope > 0) & (true_slope < 2)                         # not the sea, which has no slope at all": "flat = (true_slope > 0) & (true_slope < 2)                         # bukan laut, yang sama sekali tidak memiliki kemiringan"
+  "#| fig-alt: \"Two slope maps of the same flat land. The original has small slopes everywhere, like a fine grain. With one metre tolerance large patches have no slope at all, and the steps between them stand out.\"": "#| fig-alt: \"Dua peta kemiringan dari lahan datar yang sama. Pada yang asli ada kemiringan kecil di mana-mana, seperti butiran halus. Dengan toleransi satu meter, petak-petak luas sama sekali tidak memiliki kemiringan, dan undakan di antaranya tampak menonjol.\""
+  "column = int((110.7814 - west) / (east - west) * heights.shape[1])       # flat land east of the province": "column = int((110.7814 - west) / (east - west) * heights.shape[1])       # lahan datar di sebelah timur provinsi"
+cells:
+  - n: 0
+    en: "23a52ac89035"
+    id: |-
+      ---
+      title: "Bab 7: Menyetel COG"
+      glance:
+        build: "model ketinggian dan peta tutupan lahan provinsi sebagai COG, dengan pengukuran untuk setiap pengaturan"
+        needs: "Bab 3 sudah dijalankan, yang menulis data/villages.parquet; koneksi internet (sekitar 30 MB)"
+        time: "sekitar dua menit saat diuji (Windows 11)"
+        level: "Python dan NumPy"
+      ---
+  - n: 1
+    en: "58450107f563"
+    id: |-
+      # Bab 7: Menyetel COG
+
+      GDAL menulis COG yang valid dengan satu opsi, dan pengaturan bawaannya masuk akal. Bab ini menunjukkan apa yang
+      diputuskan pengaturan itu untuk Anda. Ukuran blok, kompresi, galat yang diizinkan, dan overview diubah satu per satu,
+      untuk dua raster yang sifatnya sangat berbeda: ketinggian, yang berupa angka desimal, dan tutupan lahan, yang berupa
+      kumpulan kode.
+  - n: 2
+    en: "5a840c64ee72"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - memilih ukuran blok sesuai jendela yang akan dibaca orang;
+      - memilih kompresi dan predictor untuk angka desimal dan untuk kelas;
+      - memakai kompresi lossy dengan galat yang diketahui, dan memeriksa pengaruhnya pada kemiringan;
+      - membuat overview yang tidak menciptakan kelas tutupan lahan fiktif, dan mengetahui pengaruhnya pada statistik.
+  - n: 3
+    en: "273c2288323d"
+    id: |-
+      ## 1. Dua raster untuk satu provinsi
+
+      **Raster virtual**, VRT, adalah file teks kecil yang menyajikan beberapa raster sebagai satu. Di sini VRT menggabungkan
+      dua tile ketinggian jarak jauh (ledger L10), dan GDAL hanya menyalin bagian yang kita perlukan.
+  - n: 5
+    en: "97ef437baf11"
+    id: |-
+      ## 2. Cara membandingkan dua file
+
+      Seperti di Bab 4, server web kecil di komputer ini menghitung apa yang diambil pembaca. Pembacanya adalah GDAL, yang
+      meminta 20 jendela berukuran 256 kali 256 piksel, seukuran satu tile peta, di tempat-tempat yang dipilih acak tetapi sama
+      untuk setiap file.
+  - n: 7
+    en: "dceff981ad98"
+    id: |-
+      ## 3. Ukuran blok
+
+      Pembaca hanya dapat mengambil blok utuh. Blok kecil lebih pas dengan jendelanya, tetapi jumlah yang harus diminta lebih
+      banyak, dan daftar posisinya memperpanjang header.
+
+      ![Satu jendela 256 kali 256 piksel pada empat ukuran blok. Jumlahnya berlaku untuk letak jendela ini.](../assets/illustrations/07-block-size.id.svg){fig-alt="Empat grid. Jendela menyentuh 9 blok 128 piksel, 4 blok 256, 2 blok 512, dan 2 blok 1.024. Makin besar bloknya, makin banyak yang dibaca sia-sia."}
+  - n: 9
+    en: "f3cc162ddeb4"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Ukuran file hampir tidak berubah, sedangkan biaya sebuah jendela naik sekitar tiga puluh
+      kali lipat dari baris pertama sampai terakhir. Kolom terakhir memperkirakan berapa bagian dari yang diambil itu yang
+      benar-benar dipakai: piksel jendela dikalikan ukuran terkompresi rata-ratanya, dengan anggapan bahwa seperempat file
+      berupa overview.
+
+      Nilai bawaan GDAL adalah 512 (ledger L24). Ini jalan tengah: 256 cocok untuk peta web, dan 1.024 cocok untuk program yang
+      membaca wilayah luas. Tile ketinggian Copernicus memakai 1.024, dan karena itulah Bab 6 mengambil begitu banyak data untuk
+      satu gunung kecil.
+
+      ## 4. Kompresi dan predictor
+
+      Pengaturan yang sama pada kedua raster memberikan hasil yang berlawanan.
+  - n: 11
+    en: "673d488289b3"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Ketinggian berubah perlahan dari piksel ke piksel, sehingga selisihnya kecil dan predictor
+      membantu. Kode kelas tidak demikian: selisih antara lahan pertanian dan lahan terbangun tidak ada artinya, dan predictor
+      mengubah deret panjang satu kode menjadi sesuatu yang lebih sulit dikompresi. Pakai predictor untuk nilai hasil
+      pengukuran, bukan untuk kelas.
+
+      ## 5. Galat yang diizinkan
+
+      Ketinggian ini memiliki lebih banyak digit daripada yang dapat dipertanggungjawabkan modelnya. LERC adalah kompresi yang
+      memungkinkan Anda menetapkan galat terbesar, lalu menyimpan sesedikit mungkin (ledger L26). Galat pada ketinggiannya
+      diketahui. Namun hanya sedikit orang yang memakai ketinggian secara langsung. Yang dipakai adalah **kemiringan**, yang
+      dihitung dari selisih antara piksel bertetangga, dan galat kecil pada ketinggian dapat menjadi besar di sana.
+  - n: 14
+    en: "335b332b1691"
+    id: |-
+      Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under
+      COPERNICUS by the European Union and ESA; all rights reserved (ledger L11).
+
+      **Lihat dulu sebelum lanjut.** Dengan toleransi nol, LERC bersifat lossless dan lebih besar daripada Zstandard dengan
+      predictor di bagian 4. LERC hanya menguntungkan bila Anda mengizinkan galat.
+
+      Izin itu adalah jebakan, karena galat ketinggiannya tetap di dalam batas, persis seperti yang dijanjikan, dan setiap
+      pemeriksaan ketinggian akan lolos. Kerusakannya muncul pada apa yang diturunkan orang dari data itu. Di lahan datar,
+      toleransi satu meter meninggalkan petak-petak yang sama sekali tidak memiliki kemiringan, sekitar seperempat luasnya, dan
+      dalam model aliran, air tidak tahu harus ke mana. Pilih toleransi berdasarkan penggunaan data yang paling peka, dan
+      cantumkan nilainya dalam metadata.
+
+      ## 6. Overview untuk kelas
+
+      Satu piksel overview mewakili banyak piksel. Untuk ketinggian, rata-rata masuk akal. Untuk kode tidak, tetapi opsinya
+      tersedia, dan tidak ada yang mencegah Anda memakainya. Kita membuat overview dengan tiga cara dan melihat tingkat yang
+      satu pikselnya mencakup 8 kali 8.
+
+      ![Enam belas piksel rekaan menjadi satu piksel overview, dengan tiga cara.](../assets/illustrations/07-overview-classes.id.svg){fig-alt="Kotak berisi 16 kode kelas, kebanyakan pepohonan dan lahan terbangun. NEAREST dan MODE menghasilkan pepohonan. AVERAGE menghasilkan 26, terdekat dengan kode padang rumput, yang tidak ada di kotak itu."}
+  - n: 16
+    en: "9652327e139b"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Kolom terakhir menghitung piksel overview yang menampilkan kelas yang tidak ada di satu pun
+      dari 64 piksel yang diwakilinya. Beberapa di antaranya bisa berasal dari tepi, tempat kedua grid tidak persis berimpit.
+
+      `NEAREST` mengambil salah satu piksel, sehingga persentasenya tetap dekat dengan yang sebenarnya, tetapi gambarnya penuh
+      bintik. `MODE` mengambil kelas yang paling sering muncul, yang tampak rapi tetapi membuat kelas besar makin besar dan
+      kelas kecil makin kecil. `AVERAGE` memperlakukan kode sebagai besaran. Hasilnya tetap tampak seperti peta tutupan lahan.
+      Jangan pernah memakainya untuk kelas, dan periksa opsi ini sebelum memercayai statistik dari overview buatan orang lain.
+
+      ## 7. Overview untuk ketinggian
+
+      GDAL memakai `CUBIC` untuk citra tanpa palet, kecuali Anda memilih yang lain (ledger L24). Untuk ketinggian, rata-ratanya
+      hampir tidak berbeda antarmetode, tetapi lihatlah titik tertinggi dan kemiringannya.
+  - n: 18
+    en: "10100f6e9624"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Rata-ratanya bertahan. Titik tertingginya tidak, kecuali dengan `NEAREST`, yang kebetulan
+      mengambil piksel di dekatnya. `CUBIC` mencapai nilai di bawah titik terendah citra penuh, karena metode ini mencocokkan
+      kurva melalui piksel-pikselnya, dan sebuah kurva dapat melampaui nilai aslinya. Kemiringannya turun menjadi kurang dari
+      setengah: kemiringan bergantung pada ukuran piksel. Peta kemiringan yang dihitung dari overview bukan versi kasar dari
+      peta yang sebenarnya, melainkan besaran yang berbeda. Bab 8 mengukur pengaruh yang sama untuk setiap desa.
+
+      ## 8. COG untuk peta web
+
+      Peta web seperti MapLibre memakai proyeksi Web Mercator dan tile pada tingkat zoom yang tetap. GDAL dapat menulis COG
+      tepat pada grid itu, sehingga satu blok adalah satu tile peta. Bab 20 memerlukan file seperti itu.
+  - n: 20
+    en: "3f39088f5dea"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Grid baru memiliki piksel lain, sehingga ketinggiannya diinterpolasi. GDAL juga memilih
+      tingkat zoom terdekat, yang pikselnya lebih besar daripada aslinya, dan karena itulah filenya lebih kecil. Terbitkan
+      salinan ini untuk ditampilkan, dan simpan grid aslinya untuk analisis.
+
+      ## 9. File untuk bab-bab berikutnya
+  - n: 22
+    en: "a9152179b693"
+    id: |-
+      ## Apa yang dipilih
+
+      | Pengaturan | Ketinggian dan hasil pengukuran lain | Kelas |
+      |---|---|---|
+      | Ukuran blok | 256 untuk peta web, 512 untuk umum, 1.024 untuk wilayah luas | Sama |
+      | Kompresi | Zstandard; DEFLATE bila program lama harus dapat membacanya | Sama |
+      | Predictor | Ya | Tidak |
+      | Galat yang diizinkan | Ditentukan oleh penggunaan yang paling peka, bukan oleh ketinggiannya | Tidak ada |
+      | Overview | `AVERAGE` atau `CUBIC` | `MODE` untuk dilihat, `NEAREST` untuk mempertahankan persentase |
+
+      **Kapan COG adalah pilihan yang salah.** COG baik untuk menyimpan gambar dari satu waktu. Untuk ratusan langkah waktu
+      diperlukan satu file untuk masing-masing, atau banyak band, dan membaca satu tempat sepanjang waktu membuka semuanya. Itu
+      topik Bagian IV. COG juga tidak dibuat untuk disunting: perubahan dapat merusak urutan yang membuatnya cepat, dan GDAL
+      menolak membukanya untuk diperbarui kecuali Anda memaksa (ledger L24).
+  - n: 23
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 25
+    en: "b23c51b36b4f"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | `Cannot create ... driver COG` | GDAL versi lama | Pakai lingkungan dari `environment.yml` |
+      | `ZSTD` atau `LERC_ZSTD` tidak tersedia | GDAL dibangun tanpa keduanya | Pakai `DEFLATE`, atau pasang GDAL dari conda-forge |
+      | Program lain tidak dapat membuka file | Program itu tidak mengenal kompresinya | Tulis dengan `DEFLATE` |
+      | Sel pertama lambat | Sel itu menyalin sekitar 30 MB dari dua penyimpanan jarak jauh | Tunggu, atau perkecil `window` |
+  - n: 26
+    en: "7e981824354d"
+    id: |-
+      ## Berikutnya
+
+      [Bab 8](08-cogs-at-scale.ipynb) membaca COG dalam jumlah besar: pengaturan jaringan, permintaan paralel, dan statistik
+      setiap desa dari dua raster jarak jauh sekaligus.

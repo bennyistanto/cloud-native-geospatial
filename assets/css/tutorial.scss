@@ -34,6 +34,13 @@ $callout-color-important: #B5473A;  // brick: Before running, Windows steps
   }
 }
 
+// "In QGIS": the same quiet box in grey, for the steps outside the notebook.
+.callout-qgis {
+  @extend .callout-look;
+  border-left-color: #87979A;
+  background: #F1F4F4;
+}
+
 // Sources page (tools/prepare.py, from ledger.md): a wide four-column table of long facts and URLs.
 // Smaller type, columns held to the page width, and long URLs and paths allowed to wrap.
 .sources-page main table {
@@ -41,6 +48,12 @@ $callout-color-important: #B5473A;  // brick: Before running, Windows steps
   line-height: 1.35;
   table-layout: fixed;
   width: 100%;
+
+  // Column widths: ID, Fact, Status, Source. Set here because the HTML Quarto writes for this table has none.
+  th:nth-child(1) { width: 6%; }
+  th:nth-child(2) { width: 50%; }
+  th:nth-child(3) { width: 16%; }
+  th:nth-child(4) { width: 28%; }
 
   td, th {
     overflow-wrap: anywhere;

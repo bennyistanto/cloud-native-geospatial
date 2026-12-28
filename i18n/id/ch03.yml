@@ -1,0 +1,253 @@
+# Bab 3, edisi Bahasa Indonesia. Build: python tools/i18n.py build 3
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch03.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 3
+source: en/03-inside-geoparquet.ipynb
+code:
+  "villages = villages.iloc[villages.hilbert_distance().argsort()]       # neighbours together, see Chapter 4": "villages = villages.iloc[villages.hilbert_distance().argsort()]       # yang bertetangga disimpan bersama, lihat Bab 4"
+  "    \"\"\"Size in MB (1,000,000 bytes); a Shapefile is several files with the same name.\"\"\"": "    \"\"\"Ukuran dalam MB (1.000.000 byte); Shapefile terdiri atas beberapa file dengan nama yang sama.\"\"\""
+  "    \"\"\"The fastest of several runs, so that a slow first one does not decide.\"\"\"": "    \"\"\"Yang tercepat dari beberapa eksekusi, agar eksekusi pertama yang lambat tidak menentukan.\"\"\""
+  "footer_length = struct.unpack(\"<I\", data[-8:-4])[0]         # \"<I\": 4 bytes, an unsigned integer, low byte first": "footer_length = struct.unpack(\"<I\", data[-8:-4])[0]         # \"<I\": 4 byte, bilangan bulat tanpa tanda, byte rendah lebih dulu"
+  "    \"\"\"Reads Thrift's compact protocol into dictionaries {field number: value}.\"\"\"": "    \"\"\"Membaca protokol ringkas Thrift menjadi dictionary {nomor field: nilai}.\"\"\""
+  "            if byte < 0x80:                      # the eighth bit is 0: this was the last byte": "            if byte < 0x80:                      # bit kedelapan 0: ini byte terakhir"
+  "        n = self.unsigned()                      # 0, 1, 2, 3, 4 stand for 0, -1, 1, -2, 2": "        n = self.unsigned()                      # 0, 1, 2, 3, 4 mewakili 0, -1, 1, -2, 2"
+  "        if kind in (1, 2):                       # true and false have no bytes of their own": "        if kind in (1, 2):                       # true dan false tidak memiliki byte sendiri"
+  "    \"\"\"One row per column chunk: where it starts, how large it is, and how it is encoded.\"\"\"": "    \"\"\"Satu baris per column chunk: letak awalnya, ukurannya, dan encoding-nya.\"\"\""
+  "            start = min(meta[9], meta.get(11) or meta[9])          # a dictionary page comes before the data": "            start = min(meta[9], meta.get(11) or meta[9])          # page kamus datang sebelum data"
+  "    \"\"\"Decompressed content of the page at this position, its type, and the position of the next page.\"\"\"": "    \"\"\"Isi page di posisi ini setelah didekompresi, jenisnya, dan posisi page berikutnya.\"\"\""
+  "    header = reader.struct()                                   # 1: type, 2: size, 3: compressed size": "    header = reader.struct()                                   # 1: jenis, 2: ukuran, 3: ukuran terkompresi"
+  "    \"\"\"Coordinates of a polygon (type 3) or multipolygon (type 6), and the position after it.\"\"\"": "    \"\"\"Koordinat poligon (jenis 3) atau multipoligon (jenis 6), dan posisi sesudahnya.\"\"\""
+  "    \"\"\"Numbers stored in Parquet's mix of runs and bit-packed groups, and how many runs there were.\"\"\"": "    \"\"\"Angka yang disimpan dalam campuran deret dan kelompok bit-packed Parquet, serta jumlah deretnya.\"\"\""
+  "        if head & 1:                                           # bit-packed: groups of 8 numbers": "        if head & 1:                                           # bit-packed: kelompok berisi 8 angka"
+  "        else:                                                  # one number, repeated": "        else:                                                  # satu angka, diulang"
+  "levels = struct.unpack(\"<I\", page[:4])[0]                      # which rows are empty; here none are": "levels = struct.unpack(\"<I\", page[:4])[0]                      # baris mana yang kosong; di sini tidak ada"
+  "    \"\"\"Smallest and largest value of a chunk, or None if the footer does not hold them.\"\"\"": "    \"\"\"Nilai terkecil dan terbesar sebuah chunk, atau None bila tidak ada di footer.\"\"\""
+  "    \"\"\"Content of a URL, or of a part of it. `fetched` remembers the sizes.\"\"\"": "    \"\"\"Isi sebuah URL, atau sebagian darinya. `fetched` mencatat ukurannya.\"\"\""
+  "boxes = collection[\"extent\"][\"spatial\"][\"bbox\"][1:]                  # the first box covers the whole collection": "boxes = collection[\"extent\"][\"spatial\"][\"bbox\"][1:]                  # kotak pertama mencakup seluruh koleksi"
+  "tail, headers = fetch(URL, \"-8\")                                     # the last 8 bytes": "tail, headers = fetch(URL, \"-8\")                                     # 8 byte terakhir"
+  "#| fig-alt: \"Bar chart of the megabytes per column in a remote Overture building file. The geometry is by far the largest, the id comes second, the bounding box third, and all other columns together are small.\"": "#| fig-alt: \"Diagram batang jumlah megabyte per kolom dalam satu file bangunan Overture jarak jauh. Geometri jauh lebih besar daripada yang lain, id di urutan kedua, bounding box ketiga, dan semua kolom lain digabungkan pun tetap kecil.\""
+  "    \"\"\"West, south, east and north limit of each row group, from the bbox columns.\"\"\"": "    \"\"\"Batas barat, selatan, timur, dan utara setiap row group, dari kolom-kolom bbox.\"\"\""
+  "    \"\"\"For each column, the level that means \"a value is here\": the number of optional parents, itself included.\"\"\"": "    \"\"\"Untuk setiap kolom, tingkat yang berarti \"ada nilai di sini\": jumlah induk yang opsional, termasuk dirinya.\"\"\""
+  "            element = next(elements)                           # 3: repetition, 4: name, 5: number of children": "            element = next(elements)                           # 3: pengulangan, 4: nama, 5: jumlah anak"
+  "    \"\"\"Values written one after another: 8 bytes for a double, a length and the bytes for anything else.\"\"\"": "    \"\"\"Nilai yang ditulis berurutan: 8 byte untuk double, panjang lalu byte-nya untuk yang lain.\"\"\""
+  "    \"\"\"All values of a column chunk (Zstandard, no lists, no empty values), and its number of pages.\"\"\"": "    \"\"\"Semua nilai sebuah column chunk (Zstandard, tanpa list, tanpa nilai kosong), dan jumlah page-nya.\"\"\""
+  "        if level:                                              # the definition levels come first": "        if level:                                              # tingkat definisi datang lebih dulu"
+  "REACH = 0.0015                                                 # degrees, about 165 m": "REACH = 0.0015                                                 # derajat, sekitar 165 m"
+  "    content = fetch(URL, f\"{begin}-{last - 1}\")[0]             # the four chunks lie side by side: one request": "    content = fetch(URL, f\"{begin}-{last - 1}\")[0]             # keempat chunk bersebelahan: satu permintaan"
+  "#| fig-alt: \"Map of the building footprints around one point in the centre of Yogyakarta, decoded by hand from the remote file, with the search rectangle drawn around them.\"": "#| fig-alt: \"Peta tapak bangunan di sekitar satu titik di pusat Yogyakarta, didekode secara manual dari file jarak jauh, dengan persegi panjang pencarian digambar di sekelilingnya.\""
+cells:
+  - n: 0
+    en: "79e186bbf394"
+    id: |-
+      ---
+      title: "Bab 3: Isi sebuah file GeoParquet"
+      glance:
+        build: "pembaca GeoParquet dengan Python biasa yang menjawab kueri spasial pada file jarak jauh berukuran sekitar 500 MB"
+        needs: "Bab 2 selesai; Shapefile ada di sample-data/; koneksi internet untuk bagian 7 dan 8"
+        time: "kurang dari satu menit saat diuji (Windows 11)"
+        level: "Python; byte dan struct dijelaskan saat muncul"
+      ---
+  - n: 1
+    en: "6d8851ab9b82"
+    id: |-
+      # Bab 3: Isi sebuah file GeoParquet
+
+      Pustaka menyembunyikan cara kerja file GeoParquet, dan ikut menyembunyikan alasan mengapa satu file cepat dikueri dan
+      yang lain tidak. Bab ini membuka sebuah file byte demi byte: menemukan footer, mendekodenya, mengikutinya sampai ke satu
+      geometri dan satu kolom, lalu melakukan hal yang sama pada file jarak jauh tanpa mengunduhnya. Penyetelan di Bab 4
+      bertumpu pada apa yang kita temukan di sini.
+  - n: 2
+    en: "4b4f426cd682"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - mengubah file vektor menjadi GeoParquet, dan membandingkan beberapa format pada data Anda sendiri;
+      - menjelaskan kegunaan footer, row group, column chunk, dan page dalam sebuah file;
+      - mendekode satu geometri dan satu kolom berkode kamus secara manual;
+      - menyatakan apa yang dapat dilewati pembaca, dan apa yang tidak;
+      - mengikuti kueri spasial dari footer sampai ke bentuknya, permintaan demi permintaan.
+  - n: 3
+    en: "62a22433f3c9"
+    id: |-
+      ## 1. Mengonversi batas desa
+
+      Shapefile ini memuat desa dan kelurahan di DI Yogyakarta, dipotong dari lapisan nasional Badan Informasi Geospasial
+      (BIG), rilis 1 Juni 2026 (ledger L13). Datanya untuk penggunaan nonkomersial, dan tidak tercakup oleh lisensi tutorial
+      ini.
+  - n: 5
+    en: "a3b0ce8822b9"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Banyak batas bertanda `Batas Indikatif`, yang berarti belum ditetapkan secara definitif.
+      Tutorial ini memakainya untuk mengajarkan format file, bukan untuk menentukan di mana sebuah desa berakhir.
+  - n: 7
+    en: "88e67d007832"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Pada file lokal yang kecil, keunggulan GeoParquet tidak besar: hampir semua byte adalah
+      koordinat, yang sulit dikompresi, dan membaca semuanya tidak lebih cepat daripada dengan Shapefile. Rancangannya
+      bermanfaat bila pembaca hanya memerlukan sebagian dari file besar, terutama lewat jaringan. Bagian selanjutnya
+      menunjukkan cara kerjanya.
+
+      **Di QGIS.** **Layer > Add Layer > Add Vector Layer** membuka `data/villages.parquet` seperti file vektor lainnya. QGIS
+      membaca GeoParquet lewat GDAL, yang mendukungnya sejak versi 3.8 (ledger L64). Kotak-kotak seperti ini diuji dengan
+      QGIS 4.4 di Windows (ledger L67).
+
+      ## 2. Footer
+
+      File Parquet diawali dan diakhiri dengan empat huruf `PAR1`. Tepat sebelum empat huruf terakhir, sebuah angka 4 byte
+      menyatakan panjang footer, yaitu bagian yang menerangkan semua isi lainnya (ledger L12). Letaknya di akhir agar program
+      dapat menulis datanya dulu dan menerangkannya kemudian.
+
+      ![File Parquet dari byte pertama sampai terakhir, dan dua langkah sebuah pembaca. Ukuran bagian-bagiannya tidak menurut skala.](../assets/illustrations/03-file-anatomy.id.svg){fig-alt="Diagram tiga tingkat. File berisi row group, footer, dan panjang footer. Row group berisi satu column chunk untuk setiap kolom. Column chunk berisi page."}
+  - n: 9
+    en: "aa285e9bd803"
+    id: |-
+      Footer ditulis dalam protokol ringkas Thrift (ledger L17). Setiap field adalah angka kecil yang menyatakan seberapa jauh
+      harus maju dari field sebelumnya dan jenis apa yang menyusul. Bilangan bulat hanya memakai byte sebanyak yang diperlukan:
+      tujuh bit dari setiap byte memuat nilainya, dan bit kedelapan menyatakan apakah masih ada byte berikutnya. Itu sudah
+      cukup untuk menulis sebuah pembaca.
+  - n: 11
+    en: "b520ec39a7b5"
+    id: |-
+      Nomor field berasal dari file definisi format: 3 adalah jumlah baris, 4 row group, dan 5 entri bebas (ledger L17).
+      Salah satu entri itu, `geo`, menjadikan file Parquet ini file GeoParquet.
+  - n: 13
+    en: "478a86e54c85"
+    id: |-
+      ## 3. Dari footer ke kolom
+
+      Row group adalah irisan baris. Di dalamnya setiap kolom disimpan terpisah, dalam sebuah **column chunk**, dan footer
+      menyatakan posisi, ukuran, dan encoding setiap chunk. Sel berikut mengubahnya menjadi tabel.
+  - n: 15
+    en: "711a70054aca"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Geometri memakan hampir seluruh file. Untuk mendaftar desa di satu kabupaten, pembaca
+      mengambil footer dan beberapa ratus byte dari `WADMKK`, dan tidak ada yang lain.
+
+      Tabel ini harus sesuai dengan apa yang dibaca oleh pustaka yang sudah teruji:
+  - n: 17
+    en: "f8d91f58ed96"
+    id: |-
+      ## 4. Satu geometri, secara manual
+
+      Column chunk adalah rangkaian **page**, masing-masing dengan header kecilnya sendiri. Kita membaca page pertama kolom
+      geometri, membuka kompresinya, dan melihat nilai pertamanya.
+  - n: 19
+    en: "1cad21bf6f69"
+    id: |-
+      Byte itu adalah WKB, *well-known binary*: satu byte untuk urutan byte, empat untuk jenisnya, lalu hitungan dan koordinat.
+      Enam berarti multipoligon, yang memuat poligon, yang memuat ring, yang memuat pasangan angka.
+
+      ![27 byte pertama dari desa pertama, diuraikan.](../assets/illustrations/03-wkb.id.svg){fig-alt="Deretan byte berlabel: urutan byte, tipe 6 multipolygon, 2 bagian, urutan byte, tipe 3 polygon, 1 ring, 25 titik, lalu koordinatnya."}
+  - n: 21
+    en: "99888177e56c"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Setiap titik memakan 16 byte, dua angka masing-masing 8 byte, dan bujur datang lebih dulu
+      (ledger L16). Angka 8 byte dapat memuat jauh lebih banyak desimal daripada yang diukur survei mana pun, dan digit
+      berlebih itulah yang membuat kolom ini sulit dikompresi. Bab 4 menanganinya.
+
+      Page tadi adalah page *kamus* (dictionary). Penulis file mencoba menyimpan setiap nilai yang berbeda satu kali dan
+      merujuknya dengan nomor. Tidak ada dua desa yang bentuknya sama, sehingga untuk geometri cara ini tidak menghemat apa
+      pun. Untuk nama, penghematannya besar, seperti yang akan kita lihat berikutnya.
+
+      ## 5. Satu kolom nama, secara manual
+
+      `WADMKK` memuat salah satu dari lima nama di setiap baris dari 438 baris.
+  - n: 23
+    en: "da38445aae7c"
+    id: |-
+      Page data memuat angka 0 sampai 4. Tiga bit cukup untuk masing-masing, dan deretan angka yang sama disimpan satu kali
+      beserta panjangnya. Kedua bentuk itu, bit-packed dan run-length, dipakai bergantian sesuai kebutuhan. Mendekodenya hanya
+      perlu beberapa baris.
+  - n: 25
+    en: "0b1775850393"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Urutan baris menentukan panjang deretnya. Mengurutkan tabel menurut ruang juga
+      mengumpulkan nama yang sama, sehingga urutan yang baik membantu atribut sekaligus petanya.
+
+      ## 6. Apa yang dapat dilewati pembaca
+
+      Footer dapat memuat nilai terkecil dan terbesar setiap chunk. Pembaca membandingkannya dengan filter dan melewati chunk
+      yang tidak mungkin cocok. Sel berikut mendekodenya untuk empat kolom.
+  - n: 27
+    en: "6eb2985b26fd"
+    id: |-
+      Geometri tidak memilikinya, karena "terkecil" tidak ada artinya bagi bentuk yang disimpan sebagai byte. Karena itulah
+      GeoParquet 1.1 menambahkan kolom-kolom `bbox`: pertanyaan tentang bentuk menjadi perbandingan angka. GeoParquet 2.0
+      menyelesaikannya dengan cara lain, yang diukur di Bab 4.
+
+      Jadi, pembaca dapat melewati:
+
+      - **kolom** yang tidak disebut dalam kueri;
+      - **row group** yang batas nilainya tidak cocok dengan filter;
+      - **page** di dalam sebuah chunk, tetapi hanya bila penulis file menambahkan page index.
+
+      Pembaca tidak dapat melewati baris di dalam sebuah page. Page dikompresi sebagai satu kesatuan.
+
+      ![Yang tersisa dari sebuah file bila kueri memerlukan dua kolom dan satu row group.](../assets/illustrations/03-skip.id.svg){fig-alt="Tabel row group dan kolom. Hanya sel bbox dan geometry di row group ketiga yang berwarna. Semua yang lain dilewati."}
+
+      ## 7. Pembaca yang sama pada file jarak jauh
+
+      Tidak satu pun langkah di atas mengharuskan filenya ada di diska. Server web yang mendukung permintaan rentang dapat
+      mengirim bagian mana pun. Berikut file bangunan Overture yang memuat Yogyakarta (ledger L5, L8), dibaca dengan kode kita
+      sendiri.
+  - n: 30
+    en: "be2f992c1f31"
+    id: |-
+      Sumber: Overture Maps Foundation, dibaca dari footer file.
+
+      **Lihat dulu sebelum lanjut.** Pengenal (`id`) memakan lebih banyak ruang daripada semua kolom deskriptif digabungkan,
+      karena setiap pengenal berbeda dan acak. Bila Anda tidak memerlukan `id`, jangan memilihnya.
+
+      Terakhir, row group yang mungkin memuat titik kita:
+  - n: 32
+    en: "30b9ed17c1f7"
+    id: |-
+      ## 8. Kueri spasial lengkap, secara manual
+
+      Sekarang kita memiliki semua bagian dari mesin kueri kecuali satu: fungsi yang membaca kolom apa pun. Fungsi itu harus
+      menangani dua hal yang dapat diabaikan di bagian 5. Sebuah kolom dapat memiliki beberapa page, sebagian dengan kamus dan
+      sebagian tanpa kamus. Selain itu, sebuah nilai bisa kosong pada beberapa tingkat: `bbox` itu sendiri, atau `xmin` di
+      dalamnya. Parquet menyimpan **tingkat definisi** (*definition level*) untuk setiap baris, yang menghitung berapa dari
+      tingkat-tingkat itu yang terisi.
+  - n: 34
+    en: "c3a015a53cf7"
+    id: |-
+      Kuerinya: bangunan mana yang bounding box-nya berada dalam jarak sekitar 150 meter dari titik kita? Rencananya sama
+      dengan yang diikuti setiap mesin kueri. Baca batas nilai row group, lalu kolom-kolom kecil yang menentukan, dan baru
+      setelah itu kolom besar yang diinginkan.
+  - n: 36
+    en: "094e9f4a4df7"
+    id: |-
+      DuckDB menjawab pertanyaan yang sama pada file yang sama. Bila pembaca kita benar, keduanya menemukan bentuk yang sama.
+  - n: 39
+    en: "b37794671e9a"
+    id: |-
+      Bangunan: Overture Maps Foundation, © OpenStreetMap contributors dan sumber lain, di bawah Open Database License
+      (ledger L8).
+
+      **Lihat dulu sebelum lanjut.** Perhatikan pemborosan dalam tabel. Untuk menggambar 140 bangunan pada eksekusi yang
+      ditampilkan, kita mengambil bentuk dari seluruh row group, karena file ini tidak memiliki page index, dan tidak ada
+      informasi di footer tentang page mana yang memuat baris mana. Bab 4 menambahkannya dan mengukur selisihnya.
+  - n: 40
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 42
+    en: "c0b8937f93a0"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | `type ... is not handled` | Posisinya salah, sehingga pembaca menganggap data sebagai metadata | Periksa panjang footer, dan pastikan 8 byte terakhir dilewati |
+      | Dekompresi gagal | Kolom itu memakai codec lain | Lihat field 4 pada metadata chunk: 1 adalah Snappy, 2 gzip, 6 Zstandard |
+      | `to_parquet` tidak mengenal `write_covering_bbox` | geopandas versi lama | Pakai lingkungan dari `environment.yml` |
+      | `HTTP Error 404` di bagian 7 | Rilisnya dihapus saat notebook terbuka | Jalankan bagian 7 lagi |
+  - n: 43
+    en: "7dc653a5b755"
+    id: |-
+      ## Berikutnya
+
+      Footer menentukan apa yang dapat dilewati pembaca, dan penulis file menentukan apa yang ada di footer.
+      [Bab 4](04-tuning-geoparquet.ipynb) beralih ke sisi penulis file: urutan, row group, kompresi, dan presisi diubah satu per satu,
+      dan masing-masing diukur.

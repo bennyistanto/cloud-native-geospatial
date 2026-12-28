@@ -9,10 +9,10 @@ Untuk perubahan yang lebih besar, buka issue terlebih dahulu agar pekerjaan yang
 ## Persiapan
 
 ```bash
-git clone https://github.com/osgeoid/tutorial-template.git
-cd tutorial-template
+git clone https://github.com/osgeoid/cloud-native-geospatial.git
+cd cloud-native-geospatial
 conda env create -f environment.yml
-conda activate tutorial
+conda activate cloud-native-geospatial
 python tools/site.py preview
 ```
 
@@ -24,30 +24,32 @@ membuka situs di peramban dan memuatnya ulang setiap kali Anda menyimpan file.
 - Mulai bab baru dengan `python tools/new_chapter.py NN nama "Judul" --lang id` (tanpa `--lang id` untuk
   bahasa Inggris, `--qmd` untuk halaman tanpa kode). Bab itu ditambahkan ke `tutorial.yml`; sunting
   `summary`-nya di sana.
-- Ikuti susunan dan gaya penulisan di Bab 2, "Writing a chapter": front matter dengan `glance`, tujuan
-  pembelajaran, bagian bernomor, "Lihat dulu sebelum lanjut" setelah keluaran, checkpoint di akhir,
-  pemecahan masalah, dan bagian selanjutnya.
+- Ikuti susunan dan gaya penulisan bab yang sudah ada, misalnya Bab 6: front matter dengan `glance`, tujuan
+  pembelajaran, bagian bernomor, "Lihat dulu sebelum lanjut" setelah keluaran, titik periksa di akhir,
+  pemecahan masalah, dan bagian berikutnya.
 - **Pakai judul yang lugas.** Judul tutorial, bab, bagian, peta, dan grafik menyebutkan topik atau metodenya:
   "Klasifikasi bentuk lahan", bukan "Wajah-wajah bumi". Jangan memakai judul puitis, metafora, atau permainan kata.
   Nama file mengikuti judulnya.
 - **Ukur atau kutip.** Setiap angka dan fakta berasal dari keluaran sel di bab yang sama atau dari baris
   `ledger.md`, dirujuk dalam teks sebagai "ledger L1". Tambahkan barisnya dulu, baru kalimatnya.
 - Beri setiap gambar teks alternatif: baris `#| fig-alt: "..."` di awal sel yang menggambarnya.
+- Ilustrasi digambar oleh `python figures/illustrations.py`, dalam bahasa Inggris dan bahasa Indonesia. Masing-masing adalah satu fungsi di
+  `figures/drawings/`; sebuah bab menampilkannya dengan `![keterangan](../assets/illustrations/<nama>.id.svg){fig-alt="..."}`.
 - Sebelum melakukan commit notebook, mulai ulang kernel dan jalankan semua sel, agar keluaran yang
   tersimpan lengkap dan berurutan. Jangan masukkan data ke repositori, kecuali file kecil di `sample-data/`.
 
 ## Menerjemahkan sebuah bab
 
-1. `python tools/translations.py` menampilkan setiap bab, bahasa sumbernya, dan status terjemahannya:
-   current (mutakhir), stale (usang), unstamped (belum di-stamp), atau missing (belum ada).
-2. Untuk memulai terjemahan yang belum ada: `python tools/translations.py start id/NN-nama`. Perintah ini
-   menyalin bab sumber sebagai titik awal.
-3. Terjemahkan teks dan komentar yang menjelaskan suatu langkah; biarkan kode, angka, nama file, dan
-   perintah apa adanya. Tambahkan judul dalam bahasa lainnya ke `tutorial.yml`.
-4. Setelah selesai, catat versi sumber yang Anda terjemahkan: `python tools/translations.py stamp id/NN-nama`.
+Bab berbahasa Indonesia dibangun dari file teks biasa di `i18n/id/`, di samping teks bahasa Inggrisnya di `i18n/en/`.
+[`i18n/README.md`](i18n/README.md) menjelaskan file-file itu, dan [`i18n/glossary.md`](i18n/glossary.md) memuat istilah
+yang disepakati.
 
-Untuk memutakhirkan terjemahan yang usang, bandingkan sumber dengan versi sebelumnya (`git log -p` pada file
-sumber menampilkan perubahannya; mulai dari perubahan setelah stamp terakhir), perbarui terjemahannya, lalu stamp kembali.
+1. `python tools/translations.py` menampilkan setiap bab dan status terjemahannya: current (mutakhir), stale (usang),
+   unstamped (belum di-stamp), atau missing (belum ada).
+2. Ubah teks bahasa Indonesia di `i18n/id/chNN.yml`, atau tulis file itu untuk bab yang belum memilikinya. Jangan
+   menyunting notebook di `id/`.
+3. `python tools/i18n.py build NN` menulis notebook `id/NN-nama.ipynb` dan mencatat versi bahasa Inggris yang
+   diterjemahkan. Perintah ini berhenti dan menyebutkan blok teks yang bahasa Inggrisnya sudah berubah.
 
 ## Sebelum membuka pull request
 

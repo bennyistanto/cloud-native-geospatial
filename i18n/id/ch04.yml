@@ -1,0 +1,280 @@
+# Bab 4, edisi Bahasa Indonesia. Build: python tools/i18n.py build 4
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch04.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 4
+source: en/04-tuning-geoparquet.ipynb
+code:
+  "from range_server import serve                 # a small local web server that counts what it sends": "from range_server import serve                 # server web lokal kecil yang menghitung apa yang dikirimnya"
+  "WINDOW = 0.003                                                      # degrees, about 330 m": "WINDOW = 0.003                                                      # derajat, sekitar 330 m"
+  "    \"\"\"Limits and bytes of each row group: from the geometry statistics, else from a bbox column, else unknown.\"\"\"": "    \"\"\"Batas dan byte setiap row group: dari statistik geometri, atau dari kolom bbox, atau tidak diketahui.\"\"\""
+  "            box = [-180, -90, 180, 90]                              # nothing known: it could be anywhere": "            box = [-180, -90, 180, 90]                              # tidak diketahui: bisa di mana saja"
+  "    \"\"\"Write a query to a GeoParquet file and return its path.\"\"\"": "    \"\"\"Tulis hasil kueri ke file GeoParquet dan kembalikan path-nya.\"\"\""
+  "    \"\"\"File size, row groups, footer size, and the mean cost of a window.\"\"\"": "    \"\"\"Ukuran file, row group, ukuran footer, dan biaya rata-rata sebuah jendela.\"\"\""
+  "    \"\"\"SQL for the position along a Hilbert curve that fills this rectangle.\"\"\"": "    \"\"\"SQL untuk posisi sepanjang kurva Hilbert yang mengisi persegi panjang ini.\"\"\""
+  "#| fig-alt: \"Three maps of the same area with a rectangle for each row group. In random order all rectangles cover the whole area. Sorted from west to east they are thin vertical strips. In Hilbert order they are compact blocks.\"": "#| fig-alt: \"Tiga peta wilayah yang sama dengan satu persegi panjang untuk setiap row group. Dalam urutan acak, semua persegi panjang mencakup seluruh wilayah. Diurutkan dari barat ke timur, bentuknya berupa jalur tegak yang tipis. Dalam urutan Hilbert, bentuknya berupa blok yang padu.\""
+  "NETWORKS = {\"Near: 20 ms delay\": (0.020, 10), \"Far: 200 ms delay\": (0.200, 10)}     # seconds, MB per second": "NETWORKS = {\"Near: 20 ms delay\": (0.020, 10), \"Far: 200 ms delay\": (0.200, 10)}     # detik, MB per detik"
+  "#| fig-alt: \"Line chart of the estimated waiting time for one window against the number of rows per group, for a near and a far server. For the near server the smallest groups are best. For the far server the line is flat up to medium groups. Both rise for large groups.\"": "#| fig-alt: \"Diagram garis perkiraan waktu tunggu untuk satu jendela terhadap jumlah baris per row group, untuk server yang dekat dan yang jauh. Untuk server yang dekat, row group terkecil adalah yang terbaik. Untuk server yang jauh, garisnya datar sampai row group berukuran sedang. Keduanya naik untuk row group yang besar.\""
+  "con.sql(\"SET enable_external_file_cache = false\")             # count every byte, every time": "con.sql(\"SET enable_external_file_cache = false\")             # hitung setiap byte, setiap kali"
+  "    \"\"\"Requests, kilobytes and answer of one query on a served file.\"\"\"": "    \"\"\"Permintaan, kilobyte, dan jawaban satu kueri pada file yang disajikan server.\"\"\""
+  "METRES = np.array([np.cos(np.radians(7.8)) * 111_320, 110_600])     # one degree of longitude and latitude, here": "METRES = np.array([np.cos(np.radians(7.8)) * 111_320, 110_600])     # satu derajat bujur dan lintang, di sini"
+  "    \"\"\"Two columns, x and y, each with one list of numbers per polygon.\"\"\"": "    \"\"\"Dua kolom, x dan y, masing-masing dengan satu daftar angka per poligon.\"\"\""
+  "database.ExecuteSQL(\"UPDATE buildings SET height = NULL WHERE height = 9.5\")       # so that running it twice is fair": "database.ExecuteSQL(\"UPDATE buildings SET height = NULL WHERE height = 9.5\")       # agar adil bila dijalankan dua kali"
+  "database = None                                                                    # closes the file": "database = None                                                                    # menutup file"
+cells:
+  - n: 0
+    en: "688314e7736e"
+    id: |-
+      ---
+      title: "Bab 4: Menyetel GeoParquet"
+      glance:
+        build: "tabel bangunan yang lebih kecil dan lebih murah dikueri daripada hasil bawaan, dengan pengukuran untuk setiap pilihan"
+        needs: "Bab 3 sudah dibaca; koneksi internet untuk bagian pertama (sekitar 60 MB)"
+        time: "sekitar dua menit saat diuji (Windows 11)"
+        level: "Python dan geopandas; beberapa baris SQL yang dipakai dijelaskan"
+      ---
+  - n: 1
+    en: "a8c541c3157d"
+    id: |-
+      # Bab 4: Menyetel GeoParquet
+
+      Siapa pun yang menulis file GeoParquet menentukan seberapa cepat orang lain dapat membacanya. Bab ini mengubah satu
+      pengaturan demi satu pada tabel berisi sekitar 200.000 bangunan: urutan baris, ukuran row group, versi format, kompresi,
+      dan jumlah desimal. Masing-masing diukur dua kali: seberapa besar filenya, dan seberapa banyak yang harus diambil pembaca
+      untuk melihat satu tempat kecil?
+  - n: 2
+    en: "525f91fc4f32"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - mengurutkan tabel menurut ruang, dan menjelaskan mengapa hal ini lebih penting daripada kompresi;
+      - memilih ukuran row group sesuai cara file itu akan dibaca;
+      - memilih antara kolom bounding box dan statistik geometri GeoParquet 2.0;
+      - memungkinkan pembaca melewati page dengan page index, dan menemukan satu baris dengan Bloom filter;
+      - menukar presisi dengan ukuran, dengan mengetahui galatnya dalam meter;
+      - menjelaskan mengapa koordinat sulit dikompresi, dan berapa yang dapat dihemat oleh encoding yang dibuat untuknya;
+      - menyatakan kapan GeoParquet adalah format yang salah.
+  - n: 3
+    en: "a069f6ba6a75"
+    id: |-
+      ## 1. Tabel untuk dikerjakan
+
+      Bangunan di dalam dan sekitar Kota Yogyakarta berasal dari Overture Maps (ledger L8). Bab 5 menjelaskan kueri di bawah.
+      Untuk saat ini cukup diketahui bahwa kueri itu menyalin satu persegi panjang dari sebuah tabel global.
+  - n: 5
+    en: "25c9fe2186a2"
+    id: |-
+      ## 2. Cara membandingkan dua file
+
+      Ukuran saja tidak banyak menjelaskan. Kita juga ingin tahu apa yang ditimbulkan oleh pengguna peta: permintaan untuk semua
+      yang ada di sebuah jendela berukuran sekitar 300 kali 300 meter. Fungsi di bawah mengambil 200 jendela seperti itu secara
+      acak, selalu jendela yang sama, dan menghitung dari footer berapa row group yang harus diambil pembaca untuk
+      masing-masing.
+  - n: 7
+    en: "bc58dac118b3"
+    id: |-
+      ## 3. Urutan adalah yang utama
+
+      Empat file dengan baris yang sama: dalam urutan acak, seperti yang disimpan Overture, diurutkan dari barat ke timur, dan
+      sepanjang kurva Hilbert. Kurva itu melewati setiap tempat di wilayah tersebut sedemikian rupa sehingga titik-titik yang
+      berdekatan pada kurva juga berdekatan di peta.
+
+      ![Kurva Hilbert pada 4, 16, dan 256 sel. Yang bertetangga di kurva juga bertetangga di peta.](../assets/illustrations/04-hilbert.id.svg){fig-alt="Tiga kotak dengan garis yang mengunjungi setiap sel satu kali. Garis itu tetap di satu perempat kotak sampai semua sel di sana dikunjungi."}
+  - n: 10
+    en: "f66ff8e035df"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Setiap persegi panjang adalah satu row group, dan angkanya adalah rata-rata yang diambil
+      per jendela. Dalam urutan acak setiap jendela memerlukan seluruh file, apa pun yang dijanjikan formatnya. Urutan Hilbert
+      juga membuat file sedikit lebih kecil daripada urutan acak, karena koordinat yang bertetangga mirip satu sama lain.
+
+      Pengurutan dari barat ke timur juga berhasil baik di sini, karena wilayah dan jendelanya kecil. Jalur-jalurnya
+      membentang setinggi wilayah, sehingga hasilnya memburuk bila wilayahnya membesar.
+
+      **Sebuah jebakan.** Kurva mengisi persegi panjang yang Anda berikan, dan persegi panjang itu harus memuat setiap baris.
+      Sel berikut memakai persegi panjang dari kueri kita, bukan cakupan data yang sebenarnya. Beberapa bangunan di tepi
+      menonjol keluar darinya.
+  - n: 12
+    en: "6242adb854bf"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Tidak ada yang gagal dan tidak ada peringatan. Baris di luar persegi panjang mendapat
+      posisi yang tidak bermakna, masuk ke row group yang jauh, dan melebarkan batas setiap row group yang dimasukinya. Karena
+      itulah ada baiknya menilai sebuah file setelah menulisnya.
+
+      ## 4. Ukuran row group
+
+      Row group yang kecil memungkinkan pembaca melewati lebih banyak, tetapi masing-masing menambah satu permintaan dan
+      memperpanjang footer. Ukuran terbaik bergantung pada jaringan. Sel berikut mengukur tujuh ukuran, lalu memperkirakan
+      waktu tunggunya dengan model sederhana: dua permintaan untuk footer, satu untuk setiap row group, satu per satu, ditambah
+      waktu untuk memindahkan byte-nya dengan 10 MB per detik. Bab 5 mengukur jeda yang sebenarnya: nilainya dekat dengan jeda
+      untuk server jauh di sini.
+  - n: 15
+    en: "cd5dea75559f"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Di dekat server, row group terkecil yang paling unggul. Jauh dari server, setiap permintaan
+      begitu mahal sehingga row group terkecil kehilangan keunggulannya. Angka detik ini adalah model, bukan pengukuran. Model
+      ini tidak memperhitungkan bahwa pembaca mengambil beberapa bagian sekaligus, yang menguntungkan row group yang lebih
+      kecil. Model ini juga hanya menunjukkan satu jenis penggunaan, dan anjuran yang diterbitkan berbeda-beda menurut
+      penggunaannya. Proyek Parquet menganjurkan row group sebesar 512 MB sampai 1 GB, untuk memindai seluruh tabel (ledger
+      L18). Panduan GeoParquet untuk penerbit data menganjurkan 50.000 sampai 150.000 baris, sebuah kompromi untuk semua
+      penggunaan (ledger L20). Jendela kita sangat kecil, sehingga yang cocok adalah baris yang lebih sedikit daripada kedua
+      anjuran itu.
+
+      ## 5. GeoParquet 2.0 dan kolom bounding box
+
+      Bab 3 menunjukkan bahwa Parquet tidak menyimpan batas nilai untuk geometri yang disimpan sebagai byte biasa. Sekarang ada
+      dua solusi. GeoParquet 1.1 menambahkan kolom `bbox`. GeoParquet 2.0, yang dirilis pada November 2026, memakai jenis
+      geometri milik Parquet sendiri, yang statistiknya memuat batas setiap row group, tanpa kolom tambahan (ledger L19).
+  - n: 17
+    en: "a0e57971191c"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Tanpa salah satu dari kedua solusi itu, urutan tidak ada gunanya: pembaca tidak tahu apa
+      yang ada di mana. Bounding box berhasil, tetapi mahal untuk bentuk kecil seperti bangunan, yang kotaknya berupa empat
+      angka di samping geometri dengan lima atau enam titik. Statistik bawaan memungkinkan pembaca melewati row group yang sama
+      hampir tanpa biaya. Kolom `bbox` masih memiliki satu kegunaan tersendiri, yang dibahas berikutnya.
+
+      Konsekuensinya adalah kompatibilitas. Pembaca yang tidak mengenal jenis geometri bawaan tidak dapat memanfaatkan
+      statistiknya. Selama alat yang dipakai pembaca Anda belum mengenalnya, Anda dapat menulis keduanya, atau memakai
+      `GEOPARQUET_VERSION 'BOTH'`, yang memberi metadata versi 1 pada file dengan jenis geometri bawaan. Ujilah dengan program
+      yang dipakai pembaca Anda.
+
+      ## 6. Page: melewati data di dalam row group
+
+      Bab 3 mengambil seluruh row group untuk memakai sebagian kecil barisnya. **Page index** mencegahnya. Page index menyimpan
+      batas nilai dan posisi setiap page, sehingga pembaca dapat langsung menuju page yang diperlukan (ledger L21). Page index
+      berlaku untuk kolom biasa, bukan untuk statistik geometri bawaan, yang hanya ada untuk seluruh row group (ledger L20).
+      Jadi kolom `bbox` diperlukan.
+
+      ![Row group yang sama, dibaca tanpa dan dengan page index.](../assets/illustrations/04-page-index.id.svg){fig-alt="Dua baris berisi dua puluh page. Tanpa indeks semuanya diambil. Dengan indeks, hanya tiga page yang memuat baris yang dicari."}
+
+      Untuk melihat apa yang dilakukan pembaca sungguhan dengannya, kita menyajikan file-file itu dari server web kecil di
+      komputer ini, [`tools/range_server.py`](https://github.com/osgeoid/cloud-native-geospatial/blob/main/tools/range_server.py),
+      yang menghitung byte yang dikirimnya. DuckDB lalu meminta 20 jendela pertama, dan kita melihat rata-ratanya.
+  - n: 19
+    en: "8b0c9556f3b5"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Page index mengubah anjuran di bagian 4. Row group yang besar, yang baik untuk memindai
+      seluruh tabel, tidak lagi buruk untuk jendela kecil, karena pembaca sekarang dapat melewati data di dalamnya.
+
+      Namun page terkecil hampir tidak lebih baik daripada yang sedang. Ukuran setiap permintaan menunjukkan alasannya:
+  - n: 21
+    en: "e8eea1a7c721"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Permintaan-permintaan pertama membaca footer dan page index, dan yang berikutnya membaca
+      page dari bounding box yang mungkin cocok. Permintaan terakhir berukuran tepat satu juta byte: DuckDB mengambil jauh
+      lebih banyak geometri daripada dua atau tiga page yang diperlukannya. Itu keputusan program ini, bukan formatnya. Jauh
+      dari server, keputusan itu baik, karena satu megabyte bisa memakan waktu lebih singkat daripada satu permintaan lagi.
+      Bab 5 mengukurnya.
+
+      Jadi file yang disetel harus melayani dua pihak, format dan program. Ukurlah dengan program yang akan dipakai orang.
+
+      ## 7. Kompresi
+
+      Codec dan tingkatnya mengubah ukuran file dan waktu menulisnya. Keduanya tidak mengubah apa yang dapat dilewati pembaca.
+  - n: 23
+    en: "bd6ea4d34fe8"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Biaya tingkat yang tinggi ditanggung satu kali, oleh penulis file, dan menghemat byte bagi setiap
+      pembaca. Untuk file yang diterbitkan dan jarang ditulis ulang, pertukaran itu menguntungkan, dan panduan GeoParquet
+      memberikan anjuran yang sama: tingkat 15 atau lebih tinggi (ledger L20). Untuk file yang ditulis skrip setiap jam,
+      pakailah tingkat yang rendah.
+
+      ## 8. Presisi
+
+      Koordinat yang disimpan dengan 8 byte memiliki digit yang jauh lebih halus daripada satu milimeter. Pembulatan membuat
+      banyak bit rendahnya sama, sehingga kompresi dapat menghilangkannya. Pembulatan juga menggeser titik, jadi kita mengukur
+      seberapa jauh, dan apakah ada bentuk yang rusak.
+  - n: 25
+    en: "f87020b4619a"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Tujuh desimal tidak mengubah apa pun, yang berarti Overture memang sudah membulatkan
+      koordinatnya ke tujuh desimal. Lima desimal menghemat banyak, dan menggeser sudut sampai sekitar 0,8 m, yang terlihat pada
+      sebuah bangunan dan tidak berarti pada sebuah provinsi. Hitung juga bentuk yang tidak valid: bangunan kecil dapat
+      menciut menjadi garis atau titik. Perbaiki bentuk itu, atau pertahankan satu desimal lagi.
+
+      Pembulatan tidak dapat dibatalkan. Simpan aslinya, dan terbitkan salinan yang dibulatkan.
+
+      ## 9. Mengapa koordinat sulit dikompresi
+
+      Sebuah titik memakan 16 byte sebelum kompresi. Berapa bit yang dipakainya sesudah itu, dan berapa sedikit yang mungkin?
+      Sel berikut menyimpan titik-titik yang sama dengan cara lain: x dan y di kolomnya masing-masing, dan sebagai bilangan
+      bulat, yang di sini tidak menghilangkan apa pun karena bagian 8 menunjukkan bahwa koordinatnya memiliki tujuh desimal.
+      Untuk bilangan bulat, Parquet memiliki encoding **delta**, yang menyimpan selisih antara nilai yang bertetangga, dan
+      **byte stream split**, yang mengumpulkan byte pertama dari semua angka, lalu byte kedua, dan seterusnya (ledger L22).
+  - n: 27
+    en: "614517040fa4"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Sebagian besar isi tabel bangunan bukanlah informasi. Digit angka desimal 8 byte tampak
+      acak bagi kompresor, meskipun mewakili angka yang pendek. Sebagai bilangan bulat, selisih dari satu sudut ke sudut
+      berikutnya kecil dan mudah dipadatkan.
+
+      GeoParquet tidak dapat memanfaatkannya. Versi 2.0 hanya mengizinkan WKB, dan menghapus kolom x dan y terpisah yang
+      menjadi pilihan di versi 1.1 (ledger L19). Yang dapat Anda lakukan adalah mempertahankan lebih sedikit desimal (bagian 8)
+      dan memakai tingkat kompresi yang tinggi (bagian 7). Untuk pengolahan Anda sendiri, kolom bilangan bulat biasa tetap dapat
+      dipakai. Vector tile, di Bab 19, bekerja dengan cara ini.
+
+      ## 10. Menemukan satu baris
+
+      Batas nilai sebuah kolom hanya membantu bila kolom itu berurutan, dan sebuah tabel hanya dapat diurutkan dengan satu
+      cara. Pengenal Overture bersifat acak, sehingga setiap row group mungkin memuat pengenal mana pun. **Bloom filter** adalah
+      ringkasan kecil dari sebuah kolom yang menjawab "apakah nilai ini ada di sini?" dengan "pasti tidak" atau "mungkin"
+      (ledger L23).
+  - n: 29
+    en: "fb299eec9bdd"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Tanpa filter itu, pencarian satu bangunan membaca pengenal semua bangunan, juga ketika
+      bangunan itu tidak ada. Filter ini hanya sedikit memperbesar file. Tambahkan satu untuk setiap kolom yang dipakai orang
+      untuk mencari sesuatu.
+
+      ## 11. Semuanya digabungkan
+
+      Sel berikut membandingkan file yang Anda peroleh tanpa memikirkan semua ini dengan file yang sudah disetel.
+  - n: 32
+    en: "d1a2ce04d07d"
+    id: |-
+      **Lihat dulu sebelum lanjut.** File bawaan di sini berurutan acak, yaitu keadaan terburuk. Data yang keluar dari basis
+      data atau hasil penggabungan dapat terlihat seperti ini.
+
+      ## 12. Kapan GeoParquet adalah pilihan yang salah
+
+      **Penyuntingan.** Parquet tidak dapat mengubah sebuah baris di tempatnya: filenya harus ditulis ulang. Sel berikut
+      mengubah satu nilai tinggi bangunan, sekali di GeoParquet dan sekali di GeoPackage, yang merupakan basis data.
+  - n: 34
+    en: "0c3a33f28a09"
+    id: |-
+      **Menggambar sambil data berdatangan.** File Parquet dibaca dari akhir, sehingga program harus mencapai footer sebelum
+      dapat menampilkan apa pun, dan tidak ada yang dapat ditambahkan ke file yang sudah ditutup. Data baru masuk ke file baru,
+      yang menjadi topik Bab 5.
+
+      ## Apa yang dipilih
+
+      | Pengaturan | Mulai dengan | Ubah bila |
+      |---|---|---|
+      | Urutan | Hilbert | Kebanyakan filter memakai waktu atau atribut: urutkan menurut itu dulu |
+      | Row group | 50.000 sampai 150.000 baris, seperti anjuran panduan | Pembaca menginginkan jendela kecil dan tidak ada page index: sekitar 10.000 |
+      | Page index | Ya, dengan kolom `bbox`, bila jendelanya kecil | Pembaca Anda mengabaikannya: ukur seperti di bagian 6 |
+      | Bloom filter | Pada pengenal yang dicari orang | Tidak ada yang mencarinya: jangan dipakai |
+      | Versi | 2.0, geometri bawaan | Ada pembaca yang belum mengenalnya, atau Anda menginginkan page index: tambahkan kolom `bbox` |
+      | Kompresi | Zstandard pada tingkat tinggi, 15 sampai 22 | File sering ditulis ulang: tingkat 3 |
+      | Desimal | Sebanyak yang didukung surveinya | Jangan pernah melebihi ketelitian yang Anda janjikan |
+      | Format | GeoParquet untuk dibaca | Datanya disunting orang: GeoPackage atau PostGIS, lalu ekspor |
+  - n: 35
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 37
+    en: "5cdc3fa816a8"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | `GEOPARQUET_VERSION` tidak dikenali | DuckDB versi lama | Pakai lingkungan dari `environment.yml` |
+      | Program lain membuka file tetapi tidak menampilkan peta | Program itu tidak mengenal jenis geometri bawaan | Tulis dengan `GEOPARQUET_VERSION 'V1'` dan kolom `bbox` |
+      | `database is locked` | GeoPackage sedang terbuka di QGIS | Tutup di sana, lalu jalankan sel itu lagi |
+      | Waktu Anda berbeda | Waktu bergantung pada komputernya | Bandingkan baris-baris sebuah tabel satu sama lain, bukan dengan angka di sini |
+  - n: 38
+    en: "5dd096c11b80"
+    id: |-
+      ## Berikutnya
+
+      Satu file yang disetel melayani satu kota. [Bab 5](05-datasets-of-many-files.ipynb) beralih ke dataset berisi ratusan
+      file: cara menemukan file yang tepat, berapa biaya setiap kueri, dan cara membagi data Anda sendiri.

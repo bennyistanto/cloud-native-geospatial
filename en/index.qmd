@@ -1,38 +1,152 @@
 ---
-title: "Tutorial template"
-description: "A starting point for an OSGeo Indonesia tutorial: a bilingual website of executed notebooks."
+title: "Cloud-Native Geospatial: GeoParquet, COG, Zarr and STAC with DuckDB"
+description: "Query maps and satellite images where they sit, without downloading whole files, with GeoParquet, COG, Zarr, STAC and DuckDB, on data about Yogyakarta."
 toc: false
 ---
 
-# Tutorial template
-
-<!-- A hero image, as on the home pages of the other OSGeo Indonesia tutorials: a strip 1800 x 517 px drawn from
-the tutorial's own data by a script (figures/hero.py in those repositories), saved as assets/hero/hero.webp. Put a
-line under the title such as the one below, take out the comment marks, and give the image a caption that says
-what it shows and where the data come from, and a fig-alt for readers who cannot see it.
+# Cloud-Native Geospatial: GeoParquet, COG, Zarr and STAC with DuckDB
 
 ::: {.lead}
-One line on what the tutorial does
+Read the part of the file you need, not the whole file
 :::
 
-![What the image shows, its data and their source.](../assets/hero/hero.webp){.hero fig-alt="What a reader would see."}
--->
+![The middle of DI Yogyakarta, 92 by 27 km, cut into the blocks in which the elevation file of Chapter 7 is stored. To draw the city of Yogyakarta, a reader fetches the four blocks in colour and leaves the rest. The dots are 1,974,648 buildings, 568,398 of them in the four blocks (ledger L68).](../assets/hero/hero.webp){.hero fig-alt="A wide shaded relief map in light grey, with hills on the left and right and a plain in the middle, cut by white lines into square blocks. Four blocks in the middle are in colour, framed in dark blue: green lowland, covered with orange and red where buildings stand close together."}
 
-This is the starting point for a tutorial by OSGeo Indonesia. It is a website of chapters, each a Jupyter
-notebook shown with its outputs or a plain page, in English, in Bahasa Indonesia or in both. Replace this
-page with an introduction to your own tutorial: what it teaches, who it is for, and what readers need
-before they start.
+::: {.callout-note}
+## In preparation
+
+All 20 chapters are written in English and Indonesian, and under review.
+:::
+
+Working with spatial data often starts with a download: a whole Shapefile, a whole GeoTIFF, a whole year of netCDF,
+to use a small part of it. This tutorial takes the same kinds of data to formats that can be read in parts, over the
+network, from where they are stored: GeoParquet for vector data, Cloud Optimized GeoTIFF (COG) for rasters, Zarr for
+time series, and STAC catalogues to find them. DuckDB queries the tables with SQL. The last part publishes the
+results as a [live map](https://osgeo.id/cloud-native-geospatial/demo/) with no server to run.
+
+Every chapter works on one area, the Special Region of Yogyakarta (DI Yogyakarta), and answers a part of one question:
+**how little has to be read to get the answer, and what decides that?**
+
+**Who it is for.** People who know basic Python and GIS (geopandas, rasterio or QGIS) and want to stop downloading
+whole files, and people who publish data and want others to be able to read it in parts. It is not a first course in
+Python or in GIS.
+
+## What makes it different
+
+- **It opens the files.** Before a library reads a format, the chapters read it by hand: the footer of a Parquet file,
+  the directories of a COG, the index of a Zarr shard, the tiles of a PMTiles file.
+- **It measures.** Requests, bytes and seconds are counted in the notebook. The same search costs 661 requests on a
+  folder of small files and 3 on one Parquet file (Chapter 18).
+- **It takes both sides.** You read what others published, and then write your own files and test what the choices of
+  order, block size and chunk shape cost your readers.
+- **DuckDB beyond tables.** Part V uses SQL for terrain, for the comparison of two releases, for web services and for
+  map tiles.
+- **Every chapter ends with a checkpoint** that stops with an error if its results are not what the text states.
+
+## What this tutorial is, and is not
+
+- **A course in formats, not an atlas.** The maps and counts are there to test the formats. They are not an official
+  source on villages, buildings, terrain or rain.
+- **Python and DuckDB first.** Short boxes show how to open the same files in QGIS. For searching STAC in QGIS, see
+  [Fire Season Monitoring](https://osgeo.id/fire-season-monitoring/).
+- **No server.** Everything published here is static files. Running a map server such as GeoServer is a different
+  subject, and is not covered.
+
+## Software
+
+| Software | What it does here |
+|---|---|
+| DuckDB with the `spatial` and `httpfs` extensions | queries on GeoParquet, CSV, JSON and arrays, on the disk and over the network |
+| GDAL and rasterio | reading and writing COGs |
+| pyarrow and geopandas | writing GeoParquet, and drawing vector data |
+| zarr and xarray | Zarr stores |
+| MapLibre GL JS with PMTiles | the map in the browser |
+| Jupyter | the chapters are executed notebooks |
+
+## The workflow
+
+Each box is a result. Each arrow carries the chapters that take the step.
+
+```{mermaid}
+%%{init: {"theme": "neutral"}}%%
+flowchart TB
+  S["Files on web servers<br/>buildings, elevation, land cover, weather, scene lists"] -->|Ch 1 and 2| A["A first answer from a part of a file<br/>and a way to predict the seconds"]
+  A -->|Ch 3 to 5| B["GeoParquet<br/>villages and buildings, sorted, split and indexed"]
+  A -->|Ch 6 to 8| C["COG<br/>elevation and land cover of the province"]
+  A -->|Ch 9 to 11| D["Zarr<br/>four years of daily rain that can grow"]
+  B -->|Ch 12, 14 to 16| E["Answers in SQL<br/>joins, changes, web services, tiles"]
+  C -->|Ch 13| E
+  E -->|Ch 17 and 18| F["The right format for each question<br/>and a catalogue to find the files"]
+  D -->|Ch 17| F
+  F -->|Ch 19 and 20| G["A live map without a server"]
+```
 
 ## Chapters
 
 {{< include _chapters.md >}}
 
-A chapter written in one language only still appears in the other language's list, on a short page that
-links to the version that exists.
+Each chapter opens with "At a glance": what it builds, what it needs from the chapters before it, and how long its
+notebook takes to run: about three minutes or less for every chapter when tested. The result of the last part is the
+[live map](https://osgeo.id/cloud-native-geospatial/demo/), built from the same files.
 
 ## Before you start
 
-- **Software:** the environment in [`environment.yml`](https://github.com/osgeoid/tutorial-template/blob/main/environment.yml).
-- **Data:** the first chapter uses a small file in `sample-data/`, included in the repository.
+- **Software:** the conda environment in [`environment.yml`](https://github.com/osgeoid/cloud-native-geospatial/blob/main/environment.yml):
+  `conda env create -f environment.yml`.
+- **Tested on:** Windows 11. The outputs shown come from Python 3.14.10, DuckDB 2.0.1 and GDAL 3.12.3. A new
+  environment from the file, with Python 3.15.3 and GDAL 3.13.4, also ran all chapters. The notebooks have not been run
+  on macOS or Linux yet.
+- **Network:** most chapters read remote data, so they need an internet connection when you run them. Counts and
+  seconds change with the day and the connection.
+- **Data:** three small sets are in `sample-data/` of the repository, about 19 MB. The chapters write their own files to
+  `data/`, about 100 MB in all.
+- **Order:** run Chapters 1 to 3 first. Many later chapters use the villages that Chapter 3 writes, and Part VI uses files
+  of Chapters 5, 7, 15 and 16. "At a glance" says which.
 - **The notebooks:** each chapter is shown with the outputs of the author's run. The "View source" link at the
   foot of each page opens it on GitHub, where you can download it and run it yourself.
+
+## Where the numbers come from
+
+Every number and fact in the chapters comes from a cell output of the same chapter or from a row of the
+[sources page](sources.qmd), which says how it was measured, with which script, or where and when it was read.
+
+## Data credits
+
+- **Villages:** Badan Informasi Geospasial (BIG), release of 1 June 2026; included for non-commercial use only
+  (ledger L13). From Chapter 3 on.
+- **Buildings and divisions:** © OpenStreetMap contributors, Microsoft, Google, by Overture Maps Foundation; ODbL (ledger L8).
+  Chapters 1 to 5, 12, 14, 16, 17 and 19.
+- **Elevation:** produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH
+  2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved (ledger L10, L11). Chapters 1, 2, 6 to 8, 13 and
+  17 to 20.
+- **Land cover:** © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
+  WorldCover consortium; CC BY 4.0 (ledger L25). Chapters 6 to 8, 13, 18 and 20.
+- **Weather:** contains modified Copernicus Climate Change Service information, ERA5; neither the European Commission nor
+  ECMWF is responsible for any use of it (ledger L29). Chapter 9.
+- **Rainfall:** Climate Hazards Center, UC Santa Barbara, CHIRPS version 3, doi:10.15780/G2JQ0P; CC BY 4.0 (ledger L32).
+  Chapters 9 to 11 and 17.
+- **Scene lists:** Copernicus Sentinel data 2025 and 2026, from Earth Search by Element 84 (ledger L41, L42).
+  Chapters 15 and 18.
+- **Earthquakes:** U.S. Geological Survey; public domain (ledger L39). Chapter 15.
+- **World land in two drawings:** Natural Earth; public domain (ledger L69). Chapters 2 and 16.
+
+The terms are also in [LICENSE-CONTENT.md](https://github.com/osgeoid/cloud-native-geospatial/blob/main/LICENSE-CONTENT.md).
+
+## Bahasa Indonesia
+
+The tutorial is written in English first, and all 20 chapters are also in the [Indonesian edition](../id/index.qmd). The
+drawings are in both languages. The labels of charts that a notebook computes stay in English there, so that both editions
+share one set of outputs.
+
+## Repository
+
+Source, issues and history: [github.com/osgeoid/cloud-native-geospatial](https://github.com/osgeoid/cloud-native-geospatial).
+Corrections and translations are welcome: see [how to contribute](https://github.com/osgeoid/cloud-native-geospatial/blob/main/CONTRIBUTING.md).
+Maintainer: Benny Istanto. Part of the tutorials of [OSGeo Indonesia](https://osgeo.id/).
+
+## Licence and citation
+
+Code under the [Mozilla Public License 2.0](https://github.com/osgeoid/cloud-native-geospatial/blob/main/LICENSE),
+text and figures under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The data keep their own terms, listed
+above and on the [sources page](sources.qmd). To cite the tutorial, use the
+[citation file](https://github.com/osgeoid/cloud-native-geospatial/blob/main/CITATION.cff) of the repository.

@@ -1,39 +1,154 @@
 ---
-title: "Templat tutorial"
-description: "Titik awal untuk tutorial OSGeo Indonesia: situs web dwibahasa berisi notebook yang sudah dieksekusi."
+title: "Geospasial Cloud-Native: GeoParquet, COG, Zarr, dan STAC dengan DuckDB"
+description: "Mengolah peta dan citra satelit langsung di tempat penyimpanannya, tanpa mengunduh seluruh file, dengan GeoParquet, COG, Zarr, STAC, dan DuckDB, memakai data Yogyakarta."
 toc: false
 ---
 
-# Templat tutorial
-
-<!-- Citra hero, seperti di halaman beranda tutorial OSGeo Indonesia lainnya: pita 1800 x 517 px yang digambar
-dari data tutorial itu sendiri oleh sebuah skrip (figures/hero.py di repositori-repositori itu), disimpan sebagai
-assets/hero/hero.webp. Tulis satu baris di bawah judul seperti contoh di bawah, hapus tanda komentarnya, dan beri
-citra itu keterangan yang menyatakan apa yang ditampilkannya dan dari mana datanya, serta fig-alt untuk pembaca yang
-tidak dapat melihatnya.
+# Geospasial Cloud-Native: GeoParquet, COG, Zarr, dan STAC dengan DuckDB
 
 ::: {.lead}
-Satu baris tentang apa yang dikerjakan tutorial ini
+Baca bagian file yang Anda perlukan, bukan seluruh filenya
 :::
 
-![Apa yang ditampilkan citra ini, datanya, dan sumbernya.](../assets/hero/hero.webp){.hero fig-alt="Apa yang akan dilihat pembaca."}
--->
+![Bagian tengah DI Yogyakarta, 92 kali 27 km, dipotong menjadi blok-blok tempat file elevasi dari Bab 7 disimpan. Untuk menggambar Kota Yogyakarta, pembaca mengambil empat blok yang berwarna dan membiarkan sisanya. Titik-titiknya adalah 1.974.648 bangunan, 568.398 di antaranya di keempat blok itu (ledger L68).](../assets/hero/hero.webp){.hero fig-alt="Peta relief lebar berwarna abu-abu muda, dengan perbukitan di kiri dan kanan serta dataran di tengah, dipotong garis putih menjadi blok persegi. Empat blok di tengah berwarna dan berbingkai biru tua: dataran rendah hijau, tertutup oranye dan merah di tempat bangunan berdesakan."}
 
-Ini adalah titik awal untuk tutorial dari OSGeo Indonesia. Bentuknya situs web berisi bab-bab; setiap bab
-berupa notebook Jupyter yang ditampilkan bersama keluarannya atau halaman biasa, dalam bahasa Inggris, dalam
-Bahasa Indonesia, atau keduanya. Ganti halaman ini dengan pengantar tutorial Anda sendiri: apa yang diajarkan,
-untuk siapa, dan apa yang perlu disiapkan pembaca sebelum mulai.
+::: {.callout-note}
+## Sedang disiapkan
+
+Ke-20 bab sudah ditulis dalam bahasa Inggris dan bahasa Indonesia, dan sedang ditinjau.
+:::
+
+Pekerjaan dengan data spasial sering dimulai dengan mengunduh: satu Shapefile utuh, satu GeoTIFF utuh, atau netCDF
+untuk setahun penuh, padahal yang dipakai hanya sebagian kecil. Tutorial ini memindahkan jenis data yang sama ke format
+yang dapat dibaca sebagian, lewat jaringan, langsung dari tempat penyimpanannya: GeoParquet untuk data vektor, Cloud
+Optimized GeoTIFF (COG) untuk raster, Zarr untuk deret waktu, dan katalog STAC untuk menemukannya. DuckDB mengolah
+tabelnya dengan SQL. Bagian terakhir menerbitkan hasilnya sebagai
+[peta daring](https://osgeo.id/cloud-native-geospatial/demo/?lang=id) tanpa server yang harus dijalankan.
+
+Semua bab memakai satu wilayah, Daerah Istimewa Yogyakarta, dan menjawab sebagian dari satu pertanyaan:
+**seberapa sedikit yang harus dibaca untuk mendapat jawabannya, dan apa yang menentukannya?**
+
+**Untuk siapa.** Anda yang sudah mengenal dasar Python dan SIG (geopandas, rasterio, atau QGIS) dan ingin berhenti
+mengunduh file utuh, juga Anda yang menerbitkan data dan ingin orang lain dapat membacanya sebagian. Tutorial ini bukan
+pengantar pertama untuk Python atau SIG.
+
+## Apa bedanya
+
+- **Filenya dibuka.** Sebelum sebuah pustaka membaca suatu format, bab-babnya membacanya langsung dari byte: footer file
+  Parquet, direktori COG, indeks shard Zarr, dan tile di dalam file PMTiles.
+- **Semuanya diukur.** Permintaan, byte, dan detik dihitung di dalam notebook. Pencarian yang sama memerlukan 661
+  permintaan pada folder berisi file kecil dan 3 pada satu file Parquet (Bab 18).
+- **Dari dua sisi.** Anda membaca yang diterbitkan orang lain, lalu menulis file sendiri dan menguji berapa biaya pilihan
+  urutan, ukuran blok, dan bentuk chunk bagi pembaca Anda.
+- **DuckDB lebih dari sekadar tabel.** Bagian V memakai SQL untuk medan, untuk membandingkan dua rilis, untuk layanan
+  web, dan untuk tile peta.
+- **Setiap bab diakhiri titik periksa** yang berhenti dengan galat bila hasilnya tidak sesuai dengan teks.
+
+## Cakupan dan batasan tutorial ini
+
+- **Kursus tentang format, bukan atlas.** Peta dan jumlah di sini dipakai untuk menguji formatnya, dan bukan sumber resmi
+  tentang desa, bangunan, medan, atau hujan.
+- **Python dan DuckDB lebih dulu.** Kotak-kotak singkat menunjukkan cara membuka file yang sama di QGIS. Untuk
+  pencarian STAC di QGIS, lihat [Pemantauan Musim Kebakaran Otomatis](https://osgeo.id/fire-season-monitoring/id/).
+- **Tanpa server.** Semua yang diterbitkan di sini berupa file statis. Menjalankan server peta seperti GeoServer
+  adalah topik lain dan tidak dibahas.
+
+## Perangkat lunak
+
+| Perangkat lunak | Kegunaannya di sini |
+|---|---|
+| DuckDB dengan ekstensi `spatial` dan `httpfs` | kueri pada GeoParquet, CSV, JSON, dan array, di diska maupun lewat jaringan |
+| GDAL dan rasterio | membaca dan menulis COG |
+| pyarrow dan geopandas | menulis GeoParquet, dan menggambar data vektor |
+| zarr dan xarray | store Zarr |
+| MapLibre GL JS dengan PMTiles | peta di peramban |
+| Jupyter | setiap bab adalah notebook yang sudah dijalankan |
+
+## Alur kerja
+
+Setiap kotak adalah sebuah hasil. Setiap panah memuat bab-bab yang mengerjakan langkah itu.
+
+```{mermaid}
+%%{init: {"theme": "neutral"}}%%
+flowchart TB
+  S["File di server web<br/>bangunan, elevasi, tutupan lahan, cuaca, daftar citra"] -->|Bab 1 dan 2| A["Jawaban pertama dari sebagian file<br/>dan cara memperkirakan waktunya"]
+  A -->|Bab 3 sampai 5| B["GeoParquet<br/>desa dan bangunan, diurutkan, dibagi, dan diindeks"]
+  A -->|Bab 6 sampai 8| C["COG<br/>elevasi dan tutupan lahan provinsi"]
+  A -->|Bab 9 sampai 11| D["Zarr<br/>hujan harian empat tahun yang dapat bertambah"]
+  B -->|Bab 12, 14 sampai 16| E["Jawaban dengan SQL<br/>join, perubahan, layanan web, tile"]
+  C -->|Bab 13| E
+  E -->|Bab 17 dan 18| F["Format yang tepat untuk setiap pertanyaan<br/>dan katalog untuk menemukan filenya"]
+  D -->|Bab 17| F
+  F -->|Bab 19 dan 20| G["Peta daring tanpa server"]
+```
 
 ## Bab
 
 {{< include _chapters.md >}}
 
-Bab yang baru ditulis dalam satu bahasa tetap muncul di daftar bahasa lainnya, berupa halaman singkat yang
-menautkan ke versi yang sudah ada.
+Setiap bab dibuka dengan "Sekilas": apa yang dibangun, apa yang diperlukan dari bab-bab sebelumnya, dan berapa lama
+notebook-nya berjalan: sekitar tiga menit atau kurang untuk setiap bab saat diuji. Hasil bagian terakhir adalah
+[peta daring](https://osgeo.id/cloud-native-geospatial/demo/?lang=id), yang dibangun dari file yang sama.
 
 ## Sebelum mulai
 
-- **Perangkat lunak:** environment dalam [`environment.yml`](https://github.com/osgeoid/tutorial-template/blob/main/environment.yml).
-- **Data:** bab pertama memakai sebuah file kecil di `sample-data/` yang sudah disertakan dalam repositori.
+- **Perangkat lunak:** lingkungan conda dalam [`environment.yml`](https://github.com/osgeoid/cloud-native-geospatial/blob/main/environment.yml):
+  `conda env create -f environment.yml`.
+- **Diuji pada:** Windows 11. Keluaran yang ditampilkan berasal dari Python 3.14.10, DuckDB 2.0.1, dan GDAL 3.12.3.
+  Lingkungan baru dari file itu, dengan Python 3.15.3 dan GDAL 3.13.4, juga menjalankan semua bab. Notebook-nya belum
+  dijalankan di macOS atau Linux.
+- **Jaringan:** sebagian besar bab membaca data jarak jauh, sehingga memerlukan koneksi internet saat dijalankan. Jumlah
+  dan waktunya berubah menurut hari dan koneksi.
+- **Data:** tiga kumpulan data kecil ada di `sample-data/` dalam repositori, sekitar 19 MB. Bab-babnya menulis file sendiri
+  ke `data/`, seluruhnya sekitar 100 MB.
+- **Urutan:** jalankan Bab 1 sampai 3 lebih dulu. Banyak bab berikutnya memakai data desa yang ditulis Bab 3, dan Bagian VI
+  memakai file dari Bab 5, 7, 15, dan 16. "Sekilas" menyebutkan yang mana.
 - **Notebook:** setiap bab ditampilkan bersama keluaran dari eksekusi penulis. Tautan "Lihat sumber" di bagian
   bawah setiap halaman membukanya di GitHub, tempat Anda dapat mengunduh dan menjalankannya sendiri.
+
+## Asal angka
+
+Setiap angka dan fakta dalam bab-bab berasal dari keluaran sel di bab yang sama atau dari baris di
+[halaman sumber](sources.qmd), yang menyatakan bagaimana angka itu diukur, dengan skrip apa, atau di mana dan kapan
+dibaca.
+
+## Kredit data
+
+- **Desa:** Badan Informasi Geospasial (BIG), rilis 1 Juni 2026; disertakan hanya untuk penggunaan nonkomersial
+  (ledger L13). Mulai Bab 3.
+- **Bangunan dan wilayah:** © OpenStreetMap contributors, Microsoft, Google, oleh Overture Maps Foundation; ODbL (ledger L8).
+  Bab 1 sampai 5, 12, 14, 16, 17, dan 19.
+- **Elevasi:** produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH
+  2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved (ledger L10, L11). Bab 1, 2, 6 sampai 8, 13, dan
+  17 sampai 20.
+- **Tutupan lahan:** © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA
+  WorldCover consortium; CC BY 4.0 (ledger L25). Bab 6 sampai 8, 13, 18, dan 20.
+- **Cuaca:** memuat informasi Copernicus Climate Change Service yang diubah, ERA5; Komisi Eropa maupun ECMWF tidak bertanggung
+  jawab atas penggunaannya (ledger L29). Bab 9.
+- **Curah hujan:** Climate Hazards Center, UC Santa Barbara, CHIRPS versi 3, doi:10.15780/G2JQ0P; CC BY 4.0 (ledger L32).
+  Bab 9 sampai 11 dan 17.
+- **Daftar citra:** Copernicus Sentinel data 2025 dan 2026, dari Earth Search oleh Element 84 (ledger L41, L42).
+  Bab 15 dan 18.
+- **Gempa:** U.S. Geological Survey; domain publik (ledger L39). Bab 15.
+- **Daratan dunia di dua ilustrasi:** Natural Earth; domain publik (ledger L69). Bab 2 dan 16.
+
+Ketentuannya juga ada di [LICENSE-CONTENT.md](https://github.com/osgeoid/cloud-native-geospatial/blob/main/LICENSE-CONTENT.md).
+
+## English
+
+Tutorial ini ditulis dalam bahasa Inggris lebih dulu, dan ke-20 babnya juga ada dalam
+[edisi bahasa Inggris](../en/index.qmd). Ilustrasinya tersedia dalam kedua bahasa. Label grafik yang dihitung notebook tetap
+dalam bahasa Inggris, agar kedua edisi berbagi satu set keluaran.
+
+## Repositori
+
+Kode sumber, isu, dan riwayat: [github.com/osgeoid/cloud-native-geospatial](https://github.com/osgeoid/cloud-native-geospatial).
+Koreksi dan terjemahan sangat diterima: lihat [cara berkontribusi](https://github.com/osgeoid/cloud-native-geospatial/blob/main/CONTRIBUTING.id.md).
+Pengelola: Benny Istanto. Bagian dari tutorial [OSGeo Indonesia](https://osgeo.id/).
+
+## Lisensi dan sitasi
+
+Kode berlisensi [Mozilla Public License 2.0](https://github.com/osgeoid/cloud-native-geospatial/blob/main/LICENSE), teks dan
+gambar berlisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.id). Data tetap mengikuti ketentuannya
+sendiri, yang didaftar di atas dan di [halaman sumber](sources.qmd). Untuk menyitasi tutorial ini, gunakan
+[file sitasi](https://github.com/osgeoid/cloud-native-geospatial/blob/main/CITATION.cff) di repositori.

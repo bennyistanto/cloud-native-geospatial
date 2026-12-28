@@ -1,77 +1,135 @@
-# Tutorial template
+# Cloud-Native Geospatial: GeoParquet, COG, Zarr and STAC with DuckDB
 
-A starting point for tutorials by [OSGeo Indonesia](https://osgeo.id/): a bilingual website (English and
-Bahasa Indonesia) of chapters written as Jupyter notebooks or plain pages, in the style of osgeo.id,
-published with GitHub Pages. Authors write chapters; the template handles the menus, the language
-switch, the boxes, the checks and the publishing.
+<!-- working-repo -->
+> This is the working repository. The published version will be at <https://osgeo.id/cloud-native-geospatial/>, from
+> the source at <https://github.com/osgeoid/cloud-native-geospatial>.
+<!-- /working-repo -->
 
-Bahasa Indonesia: [README.id.md](README.id.md). See it working: [osgeo.id/tutorial-template](https://osgeo.id/tutorial-template/).
+A tutorial by [OSGeo Indonesia](https://osgeo.id/) about reading maps and satellite images where they are stored, without
+downloading whole files. It takes data about Yogyakarta to GeoParquet, Cloud Optimized GeoTIFF, Zarr and STAC, opens each
+format by hand, measures what every choice costs a reader, queries the tables with DuckDB, and ends in a live map with no
+server. Bahasa Indonesia: [README.id.md](README.id.md).
 
-## Start a tutorial
+**It will be at [osgeo.id/cloud-native-geospatial](https://osgeo.id/cloud-native-geospatial/)**, in English and Bahasa
+Indonesia, with the [live map](https://osgeo.id/cloud-native-geospatial/demo/).
 
-1. On GitHub, **Use this template > Create a new repository** (in the osgeoid organisation or your own).
-2. Clone it and set it up once:
+![The middle of DI Yogyakarta, 92 by 27 km, cut into the blocks in which the elevation file of Chapter 7 is stored. To draw the city of Yogyakarta, a reader fetches the four blocks in colour and leaves the rest. The dots are 1,974,648 buildings, 568,398 of them in the four blocks.](assets/hero/hero.webp)
 
-   ```bash
-   python tools/init_tutorial.py
-   ```
+**In preparation**: all 20 chapters in six parts are written in both languages, and under review. Each is an executed
+notebook that ran in about three minutes or less when tested:
 
-   It asks for the title in both languages and the repository name, and writes them everywhere they
-   are needed. Add `--remove-examples` to delete the two example chapters.
-3. Create the environment: `conda env create -f environment.yml`, then add what your chapters need.
-4. Start a chapter: `python tools/new_chapter.py 01 data "Getting the data"` (add `--lang id` to write
-   in Indonesian first). The number is the chapter's place in the tutorial: use `01` if you removed the
-   example chapters, or `03` if you kept them.
-5. Write it, run it from top to bottom, and look at the site while you work:
-   `python tools/site.py preview`.
-6. Push. In the repository's **Settings > Pages**, set **Source** to **GitHub Actions** once; after that
-   every push to `main` publishes the site.
+| Part | | Chapter | Bahasa Indonesia |
+|---|---|---|---|
+| I. Start | 1 | [What cloud-native means](en/01-what-cloud-native-means.ipynb) | [Apa arti cloud-native](id/01-what-cloud-native-means.ipynb) |
+|  | 2 | [Setting up](en/02-setting-up.ipynb) | [Persiapan](id/02-setting-up.ipynb) |
+| II. Tables | 3 | [Inside a GeoParquet file](en/03-inside-geoparquet.ipynb) | [Isi sebuah file GeoParquet](id/03-inside-geoparquet.ipynb) |
+|  | 4 | [Tuning GeoParquet](en/04-tuning-geoparquet.ipynb) | [Menyetel GeoParquet](id/04-tuning-geoparquet.ipynb) |
+|  | 5 | [Datasets of many files](en/05-datasets-of-many-files.ipynb) | [Dataset dengan banyak file](id/05-datasets-of-many-files.ipynb) |
+| III. Images | 6 | [Inside a COG](en/06-inside-a-cog.ipynb) | [Isi sebuah COG](id/06-inside-a-cog.ipynb) |
+|  | 7 | [Tuning a COG](en/07-tuning-cogs.ipynb) | [Menyetel COG](id/07-tuning-cogs.ipynb) |
+|  | 8 | [Reading COGs at scale](en/08-cogs-at-scale.ipynb) | [Membaca banyak COG](id/08-cogs-at-scale.ipynb) |
+| IV. Time | 9 | [Inside a Zarr store](en/09-inside-a-zarr-store.ipynb) | [Isi sebuah Zarr store](id/09-inside-a-zarr-store.ipynb) |
+|  | 10 | [Chunks and shards](en/10-chunks-and-shards.ipynb) | [Chunk dan shard](id/10-chunks-and-shards.ipynb) |
+|  | 11 | [Zarr that grows](en/11-zarr-that-grows.ipynb) | [Zarr yang terus bertambah](id/11-zarr-that-grows.ipynb) |
+| V. DuckDB | 12 | [Spatial SQL with DuckDB](en/12-duckdb-spatial.ipynb) | [SQL spasial dengan DuckDB](id/12-duckdb-spatial.ipynb) |
+|  | 13 | [Rasters as tables](en/13-rasters-as-tables.ipynb) | [Raster sebagai tabel](id/13-rasters-as-tables.ipynb) |
+|  | 14 | [What changed? Comparing two releases](en/14-what-changed.ipynb) | [Apa yang berubah? Membandingkan dua rilis](id/14-what-changed.ipynb) |
+|  | 15 | [Web services as tables](en/15-web-services-as-tables.ipynb) | [Layanan web sebagai tabel](id/15-web-services-as-tables.ipynb) |
+|  | 16 | [Tiles and topology](en/16-tiles-and-topology.ipynb) | [Tile dan topologi](id/16-tiles-and-topology.ipynb) |
+| VI. Publish | 17 | [Which format, when](en/17-which-format-when.ipynb) | [Format mana, kapan](id/17-which-format-when.ipynb) |
+|  | 18 | [Your own STAC catalogue](en/18-your-own-stac-catalogue.ipynb) | [Katalog STAC Anda sendiri](id/18-your-own-stac-catalogue.ipynb) |
+|  | 19 | [A MapLibre map from PMTiles](en/19-a-maplibre-map-from-pmtiles.ipynb) | [Peta MapLibre dari PMTiles](id/19-a-maplibre-map-from-pmtiles.ipynb) |
+|  | 20 | [Rasters, terrain and publishing](en/20-rasters-terrain-and-publishing.ipynb) | [Raster, relief, dan penerbitan](id/20-rasters-terrain-and-publishing.ipynb) |
 
-The tools need Python with `pyyaml`, and [Quarto](https://quarto.org/docs/get-started/) 1.11 or later
-on your PATH.
+The tutorial is written in English first, and the Indonesian edition is translated from it.
 
-## What the template gives you
+## Who it is for
 
-| Part | What it does | Where |
-|---|---|---|
-| One chapter list | Titles and order in both languages, in one file. Menus, sidebars and the chapter tables on the home pages are built from it | `tutorial.yml`, `tools/prepare.py` |
-| Missing languages handled | A chapter written in one language only gets a page in the other that says so and links to the version that exists, marked in the menus | `tools/prepare.py`, `assets/i18n.lua` |
-| Language switch | The EN/ID button goes to the same chapter in the other language; the root address sends readers to their browser's language | `assets/i18n.lua`, `assets/html/lang-switcher.html`, `index.qmd` |
-| Translation tracking | Each translation records which version of its source it was made from. When the source changes, the translation is listed as stale and its page shows a notice | `tools/translations.py`, `assets/translation-status.lua` |
-| Boxes from plain text | A bold lead-in ("**Learning objectives.**", "**Slow cell**", "**Look before moving on.**" and their Indonesian forms) becomes a coloured box on the website; the notebook keeps plain text | `assets/callouts.lua` |
-| At a glance | What the chapter builds, what it needs, how long it takes and its level, from the front matter, in the page's language | `assets/glance.lua` |
-| Source ledger | Every fact not computed in the chapter has a MEASURED or CITED row; "ledger L1" in the text, and every ID of a list such as "ledger L1, L2", links to it on the sources page | `ledger.md`, `assets/ledger-links.lua` |
-| Chapter scaffold | A new chapter with the standard sections, in either language | `tools/new_chapter.py` |
-| Checks | Broken links and anchors, missing language links, images without alternative text, oversized notebooks | `tools/check_site.py`, `tools/check_size.py` |
-| Publishing | Renders, checks and publishes on every push to `main`; builds and checks pull requests without publishing | `.github/workflows/publish.yml` |
-| osgeo.id look | Fonts, colours, navbar and footer of osgeo.id | `assets/` |
-| Hero image | A strip 1800 x 517 px at the top of the home pages, drawn from the tutorial's data, with a caption; inline code that wraps and tables that scroll sideways on a phone | `assets/css/tutorial.scss`; a commented example in `en/index.qmd` and `id/index.qmd` |
-| Visitor statistics | The consent banner and Google Analytics of osgeo.id, loaded from osgeo.id itself, so one choice covers the whole site and Analytics shows totals per tutorial. Maintained in [osgeoid.github.io](https://github.com/osgeoid/osgeoid.github.io/blob/master/assets/js/consent.js); nothing to set up. Runs only on osgeo.id, not in a preview | `_quarto.yml` (`include-after-body`) |
+People who know basic Python and GIS (geopandas, rasterio or QGIS) and want to stop downloading whole files, and people who
+publish data and want others to be able to read it in parts. You should be able to read and run a Jupyter notebook.
 
-## How it fits together
+## What it is, and is not
+
+- **A course in formats, not an atlas.** The maps and counts are there to test the formats, and are not an official source.
+- **Python and DuckDB first.** Short boxes show how to open the same files in QGIS.
+- **No server.** Everything published is static files. Map servers such as GeoServer are not covered.
+- **Every chapter ends with a checkpoint** that stops with an error if its results are not what the text states.
+- **Every number has a source**: a cell output of the same chapter, or a row of the ledger.
+
+## Running the chapters
+
+1. **Create the environment**: `conda env create -f environment.yml`, then `conda activate cloud-native-geospatial`. The chapters were
+   run on Windows 11, and not yet on macOS or Linux.
+2. **Download this repository** (on GitHub: **Code > Download ZIP**). Most chapters also read remote files, so they need an
+   internet connection.
+3. **Open the notebooks** in `en/` or `id/` with that environment's kernel and run them in order. Many chapters use files that
+   earlier ones wrote to `data/`; "At a glance" at the top of each says which.
+
+The notebooks are stored with the outputs of the author's run; running them replaces those outputs with yours.
+
+## The live map
+
+`demo/build.py` builds the map of the last part, and `demo/check.py` checks it. To see it on your computer:
 
 ```
-tutorial.yml        titles and order of the chapters             (you edit)
-en/, id/            the chapters: NN-name.ipynb or NN-name.qmd   (you edit)
-ledger.md           sources of facts and numbers                 (you edit)
-sample-data/        small files the chapters read                (you edit)
-tools/prepare.py    writes menus, placeholders, sources page     (runs before every render)
-tools/site.py       prepare + render + check                     (what you run)
-assets/             look and behaviour of the website            (rarely edited)
+python demo/build.py data/demo
+python demo/check.py data/demo
+python tools/range_server.py data/demo 8000
 ```
 
-The website never runs code: chapters are saved with their outputs, and Quarto only formats them. So the
-publishing workflow needs no data and none of your chapters' software.
+Then open <http://127.0.0.1:8000/>. The publishing workflow does the same after each change.
 
-## Working in a cloud-synced folder
+## Data
 
-If the repository sits in OneDrive, Dropbox or Google Drive, render outside it:
-`python tools/site.py render --outside D:/build/my-tutorial`. Quarto writes thousands of small files
-while it renders, and a sync client uploading them at the same time slows both down. For the same
-reason, keep data and large outputs outside the synced folder.
+| Data | Where it comes from | Terms | Chapters |
+|---|---|---|---|
+| Village boundaries | Badan Informasi Geospasial (BIG), 1 June 2026 | non-commercial use only | from 3 on |
+| Buildings, divisions | Overture Maps Foundation; © OpenStreetMap contributors, Microsoft, Google | ODbL | 1 to 5, 12, 14, 16, 17, 19 |
+| Copernicus DEM GLO-30 | European Union and ESA, on Amazon S3 | free licence with a notice, see the home page | 1, 2, 6 to 8, 13, 17 to 20 |
+| WorldCover 2021 | ESA WorldCover consortium | CC BY 4.0 | 6 to 8, 13, 18, 20 |
+| ERA5 | Copernicus Climate Change Service, Zarr copy by Google | notice, see the home page | 9 |
+| CHIRPS v3 rainfall | Climate Hazards Center, UC Santa Barbara | CC BY 4.0 | 9 to 11, 17 |
+| Sentinel-2 scene lists | Copernicus Sentinel data, Earth Search by Element 84 | name the source | 15, 18 |
+| Earthquakes | U.S. Geological Survey | public domain | 15 |
 
-## Contributing and licence
+Three small sets are in `sample-data/`, with the scripts that made them and their terms
+([`sample-data/README.md`](sample-data/README.md)). The rest is read from where it is stored.
 
-Writing, translating and checking are described in [CONTRIBUTING.md](CONTRIBUTING.md) and in the
-example Chapter 2. Code is under the [Mozilla Public License 2.0](LICENSE); text and figures under
-[CC BY 4.0](LICENSE-CONTENT.md).
+## Where the numbers come from
+
+Every number in the chapters comes from a cell output in the same chapter or from a row of [`ledger.md`](ledger.md),
+published as the sources page of the website. Each row says how a fact was measured, with which script and when, or where
+and when it was read.
+
+## Repository layout
+
+| Path | What it holds |
+|---|---|
+| `en/`, `id/` | the chapters as executed notebooks, and the home pages, in English and Bahasa Indonesia |
+| `tutorial.yml` | chapter titles, summaries, parts and order in both languages; menus and chapter tables are built from it |
+| `ledger.md` | the source ledger |
+| `i18n/` | the Bahasa Indonesia text of every chapter as YAML, next to its English, for review; the `id/` notebooks are built from it ([`i18n/README.md`](i18n/README.md)) |
+| `sample-data/` | the data in the repository and the scripts that made it (`make_*.py`) |
+| `figures/` | `hero.py`, which draws the image above, and `illustrations.py` with `drawings/`, which draw the illustrations of the chapters in both languages |
+| `demo/` | the live map: the build, its check, and the page |
+| `tools/` | the site tools (`site.py`, `prepare.py`, `check_site.py`, `check_size.py`), `translations.py`, which says whether each translation is up to date, `i18n.py`, which builds the `id/` chapters from `i18n/`, and `range_server.py`, a small web server for tests |
+| `environment.yml` | the conda environment of the chapters |
+| `.github/workflows/` | `publish.yml`, which builds the map and publishes the site, and `check-sources.yml`, a weekly test of the map's sources |
+| `_quarto.yml`, `index.qmd`, `assets/` | the website, in the structure and style of [osgeo.id](https://osgeo.id/) |
+
+The website is built by GitHub Actions with [Quarto](https://quarto.org/): the notebooks already hold their outputs, so
+publishing runs no chapter. To build it yourself: `python tools/site.py render` (add `--outside <folder>` when the
+repository sits in a cloud-synced folder), or `python tools/site.py preview` while writing.
+
+## Contributing
+
+Corrections, new chapters and translations are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Questions and
+corrections: [issues](https://github.com/osgeoid/cloud-native-geospatial/issues).
+
+## Licence and citation
+
+Code under the [Mozilla Public License 2.0](LICENSE); text and figures under [CC BY 4.0](LICENSE-CONTENT.md). The data keep
+their own terms, listed above and on the sources page. To cite the tutorial, use [CITATION.cff](CITATION.cff) ("Cite this
+repository" on GitHub).
+
+Maintained by Benny Istanto for OSGeo Indonesia.

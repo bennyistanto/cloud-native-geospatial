@@ -1,0 +1,165 @@
+# Bab 14, edisi Bahasa Indonesia. Build: python tools/i18n.py build 14
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch14.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 14
+source: en/14-what-changed.ipynb
+code:
+  "    \"\"\"The building files of a release that touch the box.\"\"\"": "    \"\"\"File bangunan dari sebuah rilis yang menyentuh kotak itu.\"\"\""
+  "    \"\"\"Overture's own list of changes for the box. Unchanged buildings are in a folder of their own, which we do not open.\"\"\"": "    \"\"\"Daftar perubahan dari Overture sendiri untuk kotak itu. Bangunan yang tidak berubah ada di folder tersendiri, yang tidak kita buka.\"\"\""
+  "#| fig-alt: \"Two maps of the same few streets, before and after. Grey buildings are the same in both. On the left, orange buildings are those whose identifiers were removed. On the right, blue buildings are those that were added in the same places, drawn with different outlines.\"": "#| fig-alt: \"Dua peta dari beberapa jalan yang sama, sebelum dan sesudah. Bangunan abu-abu sama pada keduanya. Di kiri, bangunan oranye adalah yang pengenalnya dihapus. Di kanan, bangunan biru adalah yang ditambahkan di tempat yang sama, digambar dengan garis tepi yang berbeda.\""
+cells:
+  - n: 0
+    en: "3fb12a04b3b2"
+    id: |-
+      ---
+      title: "Bab 14: Apa yang berubah? Membandingkan dua rilis"
+      glance:
+        build: "daftar bangunan yang ditambahkan, dihapus, digambar ulang, atau disunting di antara dua rilis, diperiksa dengan daftar dari penerbitnya sendiri, dan file kecil yang mengubah satu rilis menjadi rilis lainnya"
+        needs: "Bab 3 sudah dijalankan, yang menulis data/villages.parquet; koneksi internet"
+        time: "sekitar dua menit saat diuji (Windows 11); bergantung pada jaringan"
+        level: "SQL dengan penggabungan; Bab 5"
+      ---
+  - n: 1
+    en: "c858ec493f3d"
+    id: |-
+      # Bab 14: Apa yang berubah? Membandingkan dua rilis
+
+      Dataset besar diterbitkan berulang kali: Overture Maps setiap bulan. Pertanyaannya jarang "apa isinya?" dan lebih sering
+      "apa bedanya dengan yang lalu?". Bab ini menjawabnya untuk bangunan di Yogyakarta, dengan membaca hanya wilayah itu dari
+      dua rilis. File bangunan dari satu rilis saja berukuran 277,7 GB (ledger L7). Setelah itu bab ini menanyakan apa arti
+      sebuah perbedaan, karena baris baru tidak selalu berarti bangunan baru.
+  - n: 2
+    en: "217c5acddbb6"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - mengambil wilayah yang sama dari dua rilis sebuah dataset;
+      - menggolongkan setiap fitur sebagai ditambahkan, dihapus, digambar ulang, disunting, atau sama;
+      - menghindari dua cara membandingkan yang memberikan hitungan salah tanpa galat;
+      - memeriksa hasil Anda dengan daftar perubahan resmi;
+      - menemukan bangunan yang hanya berganti pengenal;
+      - menemukan tempat yang berubah dari sidik data, dan memperbarui sebuah salinan dengan file perubahan yang kecil.
+  - n: 3
+    en: "c6d562378a1c"
+    id: |-
+      ## 1. Dua rilis, satu wilayah
+
+      Overture menyimpan rilis publik paling lama 60 hari (ledger L6), sehingga bab ini memakai dua rilis terbaru pada saat Anda
+      menjalankannya. **Angka Anda akan berbeda dari yang ditampilkan di sini.** Katalognya menyatakan mana dari 512 file
+      bangunan yang menyentuh wilayah kita (Bab 5).
+  - n: 5
+    en: "30a66573a3dc"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Setiap pengenal muncul satu kali, sehingga dapat menghubungkan kedua rilis. Periksa ini
+      sebelum membandingkan apa pun: kunci yang berulang membuat penggabungan melipatgandakan baris.
+
+      ## 2. Perbandingan yang menyatakan semuanya berubah
+
+      Pertanyaan yang paling wajar adalah baris mana yang berbeda. Kita menanyakannya kolom demi kolom.
+  - n: 7
+    en: "62bafc39271c"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Ada dua jebakan yang terlihat di sini.
+
+      - **`<>` melewatkan perubahan.** Bila salah satu sisi kosong (`NULL`), `a <> b` tidak benar dan tidak salah, dan filter
+        membuang baris itu. Bangunan yang baru pertama kali mendapat nama atau tinggi adalah persis kasus ini. `IS DISTINCT FROM`
+        menghitungnya.
+      - **`sources` berubah hampir di semua baris.** Kita melihat salah satunya untuk mengetahui sebabnya.
+  - n: 9
+    en: "a1c59ab76695"
+    id: |-
+      Satu-satunya perbedaan adalah tanggal salinan OpenStreetMap yang menjadi bahan rilis itu. Bangunannya sama. Jadi
+      perbandingan seluruh baris, atau checksum file, akan melaporkan sebagian besar kota sebagai berubah. Tentukan kolom mana
+      yang diperhitungkan **sebelum** Anda membandingkan. Overture juga tidak menyertakan `sources` (ledger L37).
+
+      ## 3. Ditambahkan, dihapus, digambar ulang, disunting
+
+      ![Lima hal yang dapat terjadi pada sebuah bangunan di antara dua rilis.](../assets/illustrations/14-kinds.id.svg){fig-alt="Lima pasang bentuk bangunan, lama dan baru: sama, disunting, digambar ulang, ditambahkan, dan dihapus. Tiga yang pertama tetap memakai pengenalnya."}
+  - n: 11
+    en: "81f7452ab552"
+    id: |-
+      Overture menerbitkan daftar perubahannya sendiri bersama setiap rilis. Daftar itu memiliki satu baris untuk setiap pengenal
+      dan menyebut yang digambar ulang dan yang disunting sekaligus sebagai `data_changed` (ledger L37). Kita membandingkan kedua
+      daftar, pengenal demi pengenal.
+  - n: 13
+    en: "58ac5632c7c3"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Bila Anda hanya perlu mengetahui pengenal **mana** yang berubah, daftar yang diterbitkan itu
+      sudah cukup. Daftar itu tidak memuat bentuk lama dan bentuk barunya, dan sebagian besar penerbit tidak menyediakan daftar
+      seperti itu. Dalam keadaan itu, Anda mengandalkan penggabungan di atas.
+
+      ## 4. Benarkah bangunannya dibongkar?
+
+      Pengenal yang dihapus tidak menyatakan bahwa bangunannya sudah tidak ada. Bisa jadi sebuah sumber tidak dipakai lagi, atau
+      dua fitur digabungkan (ledger L37). Jadi kita mencari bangunan baru di tempat setiap bangunan yang dihapus, dan mengukur
+      seberapa besar bagian yang sama: luas tumpang tindihnya dibagi luas keduanya bersama-sama. Angka ini bernilai 1 untuk
+      bentuk yang identik dan 0 untuk bentuk yang terpisah.
+
+      ![Bagian yang sama dari dua bentuk, dibagi luas keduanya bersama-sama.](../assets/illustrations/14-overlap.id.svg){fig-alt="Tiga pasang persegi panjang dengan nilai 1,00 untuk bentuk yang sama, 0,43 untuk tumpang tindih sebagian, dan 0,00 untuk tempat yang terpisah."}
+  - n: 17
+    en: "7dfabac3433d"
+    id: |-
+      Bangunan: © OpenStreetMap contributors, Microsoft, Google, oleh Overture Maps Foundation, di bawah ODbL (ledger L8).
+
+      **Lihat dulu sebelum lanjut.** Ini pekerjaan pemetaan: blok yang sama digambar lagi, dengan garis tepi lain. Jumlah
+      bangunan yang ditambahkan dan dihapus mengukur kegiatan di peta, bukan di lapangan. Untuk berbicara tentang pembangunan
+      atau pembongkaran, Anda memerlukan citra dari kedua tanggal itu, atau orang yang mengenal tempatnya.
+
+      ## 5. Sidik data: di mana ada yang berubah?
+
+      Kita menggabungkan setiap baris untuk menemukan beberapa ratus perubahan. Bila kedua salinan berada jauh, atau di
+      organisasi yang berbeda, ada cara yang lebih singkat. Berikan kepada setiap wilayah kecil satu angka yang bergantung pada
+      semua barisnya, yaitu sidik data (*fingerprint*), lalu bandingkan angkanya. `hash` mengubah satu baris menjadi angka, dan
+      `bit_xor` menggabungkannya sedemikian rupa sehingga urutannya tidak berpengaruh.
+
+      ![Sidik data dari 24 area di dua salinan. Nilainya rekaan.](../assets/illustrations/14-fingerprints.id.svg){fig-alt="Dua grid dengan kode pendek di setiap sel. Dua sel berbeda antara salinan lama dan baru, dan hanya itu yang ditandai."}
+  - n: 19
+    en: "9650e3c5a5af"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Hanya tile yang berbeda yang perlu diperiksa lebih dekat, dan selebihnya diketahui sama
+      tanpa mengirim satu bangunan pun. Kedua pihak harus memakai versi DuckDB yang sama, karena `hash` tidak dijamin tetap
+      sama antarversi. Untuk pemeriksaan antarorganisasi, pakai `md5` atau `sha256`, yang merupakan standar.
+
+      ## 6. File perubahan sebagai pengganti salinan baru
+
+      Bila Anda menyimpan salinan wilayah ini, Anda hanya memerlukan perubahannya untuk memutakhirkannya: baris baru untuk yang
+      ditambahkan atau berubah, dan daftar pengenal yang harus dihapus.
+  - n: 21
+    en: "0d6c9f397739"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Penghapusan dan penambahan terjadi di antara `BEGIN` dan `COMMIT`, sehingga tidak ada yang
+      dapat membaca tabel ketika baru setengah selesai. Bandingkan sidik datanya setelah setiap file perubahan. Bila satu file
+      perubahan terlewat, semua yang berikutnya diterapkan pada salinan yang salah, dan hanya sidik data yang memberi tahu Anda.
+
+      ## Kapan sebaiknya tidak melakukannya
+
+      - **Tanpa pengenal yang tetap**, penggabungan di bagian 3 tidak ada artinya. Mulailah dari bagian 4 dan cocokkan menurut
+        tempat.
+      - **Ketika aturannya berubah.** Versi baru dari sumbernya, toleransi lain, atau urutan titik yang lain membuat setiap
+        geometri "berbeda". Bila hampir semuanya digambar ulang, cari dulu sebab semacam itu, dan bandingkan dengan `ST_Equals`
+        atau setelah pembulatan.
+      - **Ketika Anda memerlukan keadaan pada tanggal yang sudah lewat.** Rilis lama menghilang. Simpan salinan Anda sendiri,
+        atau file perubahannya.
+  - n: 22
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 24
+    en: "8d2a6b1bbde6"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | `HTTP 404` atau tidak ada file yang ditemukan | Rilisnya lebih tua dari 60 hari | Jalankan dari sel pertama, yang mencari dua rilis terbaru |
+      | Hampir setiap baris berbeda | Kolom berisi tanggal atau nomor versi ikut dibandingkan | Jangan sertakan kolom itu |
+      | Perubahan dari kosong menjadi terisi tidak muncul | Yang dipakai `<>` | `IS DISTINCT FROM` |
+      | `our list and the publisher's list differ` | Penerbit sekarang membandingkan kolom lain | Lihat `check` dan `columns_changed` di daftar itu |
+      | Sel pertama memakan waktu beberapa menit | Koneksi lambat | Perkecil kotaknya |
+  - n: 25
+    en: "5cca70bfe214"
+    id: |-
+      ## Berikutnya
+
+      [Bab 15](15-web-services-as-tables.ipynb) memperlakukan layanan web sebagai tabel: citra satelit dan gempa bumi, digabungkan
+      dengan desa.

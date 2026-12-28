@@ -1,0 +1,164 @@
+# Bab 18, edisi Bahasa Indonesia. Build: python tools/i18n.py build 18
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch18.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 18
+source: en/18-your-own-stac-catalogue.ipynb
+code:
+  "    \"\"\"What the item says against what the file is.\"\"\"": "    \"\"\"Apa yang dinyatakan item dibandingkan dengan filenya yang sebenarnya.\"\"\""
+  "with rasterio.open(WORK / \"files\" / \"dem_diy.tif\", \"r+\", IGNORE_COG_LAYOUT_BREAK=\"YES\") as image:                  # someone updates a tag and tells nobody": "with rasterio.open(WORK / \"files\" / \"dem_diy.tif\", \"r+\", IGNORE_COG_LAYOUT_BREAK=\"YES\") as image:                  # seseorang mengubah sebuah tag tanpa memberi tahu siapa pun"
+cells:
+  - n: 0
+    en: "e7924c52f55e"
+    id: |-
+      ---
+      title: "Bab 18: Katalog STAC Anda sendiri"
+      glance:
+        build: "katalog STAC statis untuk file-file tutorial ini, pemeriksaan yang menemukan apa yang dilewatkan validator, dan satu file Parquet yang membuat ratusan citra dapat dicari tanpa server"
+        needs: "Bab 7 dan 15 sudah dijalankan, yang menulis data/dem_diy.tif, data/landcover_diy.tif, dan data/scenes.parquet; koneksi internet untuk validasinya"
+        time: "kurang dari satu menit saat diuji (Windows 11)"
+        level: "Python dan JSON; Bab 15 untuk STAC dari sisi pengguna"
+      ---
+  - n: 1
+    en: "d3924bafc83b"
+    id: |-
+      # Bab 18: Katalog STAC Anda sendiri
+
+      Di Bab 15 Anda mencari di katalog buatan orang lain. Sekarang Anda membuatnya sendiri. Katalog statis adalah folder berisi
+      file-file JSON kecil dengan tautan di antaranya. Server web apa pun dapat menyimpannya, dan tidak ada program yang harus
+      terus berjalan. Itulah kelebihannya, sekaligus batasnya: tidak ada yang dapat mencari di dalam sebuah folder. Paruh kedua bab
+      ini menyelesaikannya dengan sebuah file Parquet.
+  - n: 2
+    en: "ed17ee15b603"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - menulis STAC Item dari apa yang dinyatakan file tentang dirinya sendiri;
+      - menghubungkan item dengan tautan yang tetap berlaku setelah dipindahkan;
+      - memvalidasi katalog, dan mengetahui apa yang tidak dilihat validator;
+      - mengukur biaya pencarian di katalog statis;
+      - menulis item yang sama sebagai stac-geoparquet dan mencarinya dengan SQL lewat HTTP.
+  - n: 3
+    en: "d2cbf965edfc"
+    id: |-
+      ## 1. Satu item, dari filenya sendiri
+
+      Item menerangkan satu hal pada satu waktu: di mana, kapan, dan file yang mana. Apa pun yang diketik secara manual bisa
+      salah, sehingga kita membaca sebanyak mungkin dari rasternya. Ekstensi *projection* menambahkan grid, sehingga program dapat
+      merencanakan pembacaan tanpa membuka filenya (ledger L48).
+  - n: 5
+    en: "4ab66e05e7c3"
+    id: |-
+      Kotaknya tidak ikut dicetak, karena hanya mengulang `bbox` sebagai poligon.
+
+      **Lihat dulu sebelum lanjut.** `datetime` bernilai `null` di sini, dan itu hanya diizinkan bila disertai awal dan akhir
+      (ledger L47). Ketinggiannya diukur antara 2011 dan 2015 (ledger L46). Tanggal ketika **Anda** membuat filenya bukan tanggal
+      datanya, dan ini kesalahan yang umum pada katalog buatan sendiri.
+
+      Checksum-nya dimulai dengan `1220`. Awalan ini menyatakan metode yang dipakai, SHA-256, dan panjang hasilnya, 32 byte.
+
+      ## 2. Tautan yang tetap berlaku setelah dipindahkan
+
+      Katalog menunjuk ke koleksi, koleksi ke item-itemnya, dan setiap item kembali ke atas. Bila tautannya relatif, foldernya
+      dapat disalin ke server lain dan tetap berfungsi. Fungsi pembantu `save` di `demo/catalogue.py` menulis ketiga jenis file
+      itu dengan tautan relatif.
+
+      ![Tautan di dalam katalog. Panah gelap menuju ke bawah, abu-abu kembali ke atas, dan oranye ke datanya.](../assets/illustrations/18-links.id.svg){fig-alt="Katalog menunjuk ke koleksi, koleksi ke tiga item, dan setiap item ke file datanya. Panah abu-abu menunjuk kembali ke atas."}
+  - n: 7
+    en: "39dde39141dc"
+    id: |-
+      ## 3. Valid, tetapi salah
+
+      Proyek STAC menerbitkan skema, dan pystac memeriksa file terhadap skema itu. Kita memvalidasi item kita, lalu tiga item yang
+      rusak: bujur dan lintang tertukar, file yang tidak ada, dan tanggal tanpa pasangannya.
+  - n: 9
+    en: "4d99371d95e2"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Validator memeriksa **bentuknya**. Validator melihat bahwa tanggal yang wajib tidak ada.
+      Validator tidak melihat bahwa kotaknya berada di sisi dunia yang salah atau tautannya tidak menuju ke mana pun. Itulah
+      kesalahan-kesalahan yang membuat katalog tidak berguna. Jadi kita menulis sendiri paruh kedua pemeriksaannya, dan
+      membandingkan setiap item dengan filenya.
+  - n: 11
+    en: "e460b5afe923"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Jalankan kedua pemeriksaan setiap kali katalog atau filenya berubah. `demo/check.py` di
+      repositori melakukannya untuk peta daring sebelum setiap penerbitan (Bab 20).
+
+      ## 4. Biaya mencari di dalam folder
+
+      Katalog statis tidak memiliki pencarian. Program yang menginginkan "citra cerah pada bulan Juni" harus membaca setiap item.
+      Seburuk apa itu? Kita memakai 659 citra dari Bab 15, menulis satu item untuk masing-masing, dan menyajikannya dengan jeda 50
+      milidetik.
+  - n: 13
+    en: "140c963cbe42"
+    id: |-
+      ## 5. Seluruh katalog dalam satu file
+
+      stac-geoparquet adalah aturan untuk menulis item sebagai baris. Properti menjadi kolom, kotak menjadi struktur berisi empat
+      angka, dan tautan serta aset tetap bersarang. Satu entri dalam metadata file menyatakan versi aturan mana yang dipakai
+      (ledger L49). DuckDB dapat menulisnya. Kita juga menulis kolom `type`: aturannya menjadikan kolom ini opsional, tetapi
+      pustaka yang sebentar lagi kita pakai untuk menguji tidak menambahkannya sendiri, dan item tanpa kolom itu tidak valid.
+  - n: 15
+    en: "bf736a943c7d"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Keduanya memberikan citra yang sama. Folder memerlukan satu permintaan untuk setiap item, dan
+      biayanya naik seiring besarnya katalog. Tabel memerlukan beberapa permintaan, dan bila barisnya diurutkan, jumlahnya tetap
+      begitu untuk jutaan item. Inilah layanan pencarian yang terbuat dari satu file.
+
+      ![Permintaan dari kedua pencarian di atas. Oranye adalah yang diambil.](../assets/illustrations/18-one-file.id.svg){fig-alt="Grid berisi kotak kecil, satu untuk setiap permintaan ke folder, di samping sebuah file yang hanya dibaca footer dan satu row group-nya."}
+
+      Apakah filenya mengikuti aturan? Pustaka `stac-geoparquet`, yang ditulis pihak lain, seharusnya dapat mengubahnya kembali
+      menjadi item.
+  - n: 17
+    en: "ab6f493933ec"
+    id: |-
+      ## 6. Tanyakan sesuatu yang tidak disediakan layanan STAC
+
+      Layanan STAC menemukan citra menurut kotak, waktu, dan syarat sederhana. Tabel dapat digabungkan dan dikelompokkan.
+      Misalnya: berapa waktu terlama Yogyakarta harus menunggu pandangan yang cerah dari Sentinel-2?
+  - n: 19
+    en: "f6855427d976"
+    id: |-
+      Daftar citra: Copernicus Sentinel data 2025 and 2026 (ledger L42), dari Earth Search oleh Element 84. Angka awannya berlaku
+      untuk seluruh citra, dan Bab 15 menunjukkan betapa kasarnya angka itu untuk sebuah kota.
+
+      **Lihat dulu sebelum lanjut.** `lag` di sini membandingkan baris yang bersebelahan, dan itulah yang kita inginkan:
+      baris-barisnya adalah hari cerah itu sendiri. Di Bab 13 fungsi ini adalah alat yang salah, karena baris yang tidak ada
+      berpengaruh.
+
+      ## 7. Mana yang diterbitkan?
+
+      - **Beberapa puluh item:** folder berisi file JSON. Orang dapat membacanya, dan setiap program STAC memahaminya.
+      - **Ratusan atau lebih:** keduanya. Simpan foldernya untuk program yang mengikuti tautan, dan tambahkan file Parquet untuk
+        pencarian. Aturannya menyediakan peran untuk itu, `collection-mirror`, sehingga program dapat menemukannya dari koleksi
+        (ledger L49).
+      - **Perubahan harian dan banyak pengguna:** layanan STAC dengan basis data. Dalam hal itu harus ada yang mengelolanya.
+
+      Halaman dari alamat lain hanya dapat membaca katalog Anda bila servernya mengizinkan, dengan header
+      `Access-Control-Allow-Origin`. GitHub Pages mengirimkannya untuk setiap file (ledger L2).
+
+      **Di QGIS.** Panel Browser dapat menelusuri katalog berbentuk folder yang ada di web: klik kanan **STAC**, pilih
+      **New STAC Connection…**, lalu isikan alamat `catalog.json`-nya. COG di dalamnya dapat langsung ditambahkan ke peta. Pencarian
+      menurut tempat dan tanggal memerlukan layanan STAC (ledger L66). [Pemantauan Musim Kebakaran Otomatis](https://osgeo.id/fire-season-monitoring/id/)
+      menunjukkan pencarian seperti itu di QGIS.
+  - n: 20
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 22
+    en: "a4d98ccb1e73"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | `STACValidationError` | Sebuah field tidak ada atau bentuknya salah | Pesannya menyebutkan nama field itu; bandingkan dengan bagian 1 |
+      | Validasi berhenti bila tidak ada jaringan | Skemanya diambil dari web | Hubungkan satu kali; pystac menyimpannya selama program berjalan |
+      | Tautan rusak setelah dipindahkan | Tautannya absolut, atau foldernya terpisah | Pakai tautan relatif, dan pindahkan filenya bersama katalognya |
+      | Peramban tidak menampilkan apa pun, program berhasil | Server tidak mengizinkan halaman lain membaca | Kirim `Access-Control-Allow-Origin` |
+      | Checksum berbeda setelah file dibuka di program SIG | Program itu menyimpan statistik atau tag ke dalamnya | Perlakukan file yang diterbitkan sebagai hanya-baca |
+  - n: 23
+    en: "30961ffc8ad0"
+    id: |-
+      ## Berikutnya
+
+      [Bab 19](19-a-maplibre-map-from-pmtiles.ipynb) menerbitkan data desa sebagai peta yang membaca tile-nya dari satu file.

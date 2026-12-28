@@ -1,0 +1,196 @@
+# Bab 11, edisi Bahasa Indonesia. Build: python tools/i18n.py build 11
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch11.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 11
+source: en/11-zarr-that-grows.ipynb
+code:
+  "    \"\"\"Add twelve months one by one. Returns files written, MB written and MB at the end.\"\"\"": "    \"\"\"Tambahkan dua belas bulan satu per satu. Mengembalikan file yang ditulis, MB yang ditulis, dan MB pada akhirnya.\"\"\""
+  "group[\"time\"][59:90] = np.arange(59, 90)                               # days since 2017-01-01, the unit of this axis": "group[\"time\"][59:90] = np.arange(59, 90)                               # hari sejak 2017-01-01, satuan sumbu ini"
+  "#| fig-alt: \"Two maps of mean yearly rainfall over Java. The fine one shows wet mountains in the west and centre and a drier north and east. The coarse one shows the same pattern in large squares.\"": "#| fig-alt: \"Dua peta curah hujan tahunan rata-rata di Jawa. Peta yang halus menunjukkan pegunungan yang basah di barat dan tengah serta wilayah utara dan timur yang lebih kering. Peta yang kasar menunjukkan pola yang sama dalam kotak-kotak besar.\""
+  "    \"\"\"Where every chunk of a yearly file is, and what it took to find out.\"\"\"": "    \"\"\"Letak setiap chunk dalam sebuah file tahunan, dan biaya untuk mengetahuinya.\"\"\""
+  "    \"\"\"A read-only Zarr store. `parts` maps the name of a chunk to a function that returns its bytes.\"\"\"": "    \"\"\"Zarr store yang hanya dapat dibaca. `parts` memetakan nama chunk ke fungsi yang mengembalikan byte-nya.\"\"\""
+  "    \"\"\"A function that fetches one chunk, unpacks it and returns its first `days` days.\"\"\"": "    \"\"\"Fungsi yang mengambil satu chunk, membuka kompresinya, dan mengembalikan `days` hari pertamanya.\"\"\""
+  "    \"\"\"Both years as one array. `day_chunks` is a number, or the list of all chunk lengths in time.\"\"\"": "    \"\"\"Kedua tahun sebagai satu array. `day_chunks` adalah sebuah angka, atau daftar semua panjang chunk menurut waktu.\"\"\""
+  "JAVA = np.s_[1020:1084, 5700:5892]                                    # the rows and columns of our sample, south first": "JAVA = np.s_[1020:1084, 5700:5892]                                    # baris dan kolom contoh kita, selatan lebih dulu"
+  "sample = rain.values[:, ::-1]                                          # our copy, turned to south first": "sample = rain.values[:, ::-1]                                          # salinan kita, dibalik menjadi selatan lebih dulu"
+  "for day in (331, 411):                                                 # 28 November 2017 and 16 February 2018": "for day in (331, 411):                                                 # 28 November 2017 dan 16 Februari 2018"
+  "#| fig-alt: \"Map of rainfall over Java on 28 November 2017. The heaviest rain lies on the south coast of central and eastern Java, around Yogyakarta, while the north and the west are much drier.\"": "#| fig-alt: \"Peta curah hujan di Jawa pada 28 November 2017. Hujan terlebat berada di pantai selatan Jawa bagian tengah dan timur, di sekitar Yogyakarta, sedangkan bagian utara dan barat jauh lebih kering.\""
+cells:
+  - n: 0
+    en: "1cd3e93f5826"
+    id: |-
+      ---
+      title: "Bab 11: Zarr yang terus bertambah"
+      glance:
+        build: "store yang menerima curah hujan baru setiap bulan, salinannya dengan detail yang lebih rendah, dan Zarr virtual di atas 7 GB netCDF yang tetap berada di tempatnya"
+        needs: "sample-data/rain-java.zarr dari repositori; koneksi internet"
+        time: "sekitar dua menit saat diuji (Windows 11); bergantung pada server sumbernya"
+        level: "Python, NumPy, dan pandas; Bab 9 dan 10"
+      ---
+  - n: 1
+    en: "f9ffa4c30218"
+    id: |-
+      # Bab 11: Zarr yang terus bertambah
+
+      Data cuaca tidak pernah selesai: bulan baru datang, dan store harus menerimanya ketika orang sedang membaca. Bab ini
+      mengukur biaya pertumbuhan itu dan menunjukkan bagaimana pembaca bisa melewatkannya. Setelah itu bab ini beralih ke data
+      yang disimpan pihak lain dalam format lain, dan membaca dua file netCDF yang masing-masing berukuran 3,5 GB sebagai satu
+      array Zarr, tanpa menyalinnya.
+  - n: 2
+    en: "26caaccb4824"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - menambahkan hari baru ke sebuah store, dan memilih tata letak yang membuatnya murah;
+      - memastikan bahwa pembaca melihat data baru, dan hanya setelah data itu lengkap;
+      - menambahkan salinan dengan detail yang lebih rendah dalam waktu dan ruang;
+      - menemukan chunk di dalam file netCDF dan menyajikannya sebagai Zarr;
+      - menjawab pertanyaan tentang biaya dengan SQL pada daftar chunk;
+      - menggabungkan file yang chunk-nya tidak pas satu sama lain.
+  - n: 3
+    en: "e450b995bbf0"
+    id: |-
+      ## 1. Bulan baru datang
+
+      Kita menyusun tahun 2017 bulan demi bulan, seolah-olah setiap bulan baru saja diterbitkan, dalam tiga tata letak. Setelah
+      setiap bulan kita menjumlahkan file yang harus ditulis.
+
+      ![File yang disentuh setiap bulan di tahun 2017 bila satu chunk berisi 64 hari.](../assets/illustrations/11-growth.id.svg){fig-alt="Tabel dua belas bulan dan enam chunk. Setiap chunk ditulis pertama kali di satu bulan, lalu ditulis ulang di bulan-bulan berikutnya."}
+  - n: 5
+    en: "ebe1aa9787dd"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Kolom terakhir menyatakan berapa kali rata-rata sebuah byte ditulis. Chunk satu hari ditulis
+      satu kali dan tidak pernah disentuh lagi. Chunk 64 hari menunggu bulan ketiganya, dan ditulis ulang setiap kali. Shard
+      untuk satu tahun ditulis dua belas kali dan terus membesar, sehingga rata-rata byte-nya ditulis sekitar tujuh kali.
+
+      Ini aturan Bab 10 dengan tambahan waktu: shard sebaiknya tidak lebih panjang daripada data yang datang sekaligus. Bila
+      pembaca memerlukan shard yang panjang, kumpulkan dulu hari-hari baru di store kecil, dan tulis shard-nya setelah penuh.
+
+      ## 2. Pembaca yang tidak melihat data baru
+
+      Sebuah store sering memiliki metadata terkonsolidasi, salinan di tingkat teratas yang dibaca Bab 9. Kita menulis Januari
+      dan Februari dengan xarray, yang menjaga salinan itu tetap mutakhir. Lalu program lain menambahkan Maret hanya dengan
+      pustaka zarr.
+  - n: 7
+    en: "58ad0cd2f9c7"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Ada dua masalah tanpa peringatan, masing-masing dari arah yang berlawanan. Pembaca salinan
+      lama melihat dua bulan tanpa petunjuk tentang bulan ketiga. Pembaca yang datang di antara pengubahan ukuran dan penulisan
+      melihat bulan ketiga tanpa data hujan sama sekali, seolah-olah tidak ada yang diukur.
+
+      Urutan kerja membantu: tulis datanya, lalu metadatanya, dan konsolidasikan paling akhir, sehingga pembaca salinan baru
+      melihat Maret setelah lengkap. Store biasa tidak dapat berbuat lebih baik, karena satu perubahan menyentuh banyak file dan
+      tidak ada satu saat ketika semuanya menjadi baru sekaligus. Icechunk menambahkan saat itu: Icechunk adalah lapisan untuk
+      Zarr yang menyimpan sebuah perubahan seluruhnya atau tidak sama sekali (ledger L36).
+
+      ## 3. Salinan dengan detail yang lebih rendah
+
+      COG menyertakan overview di file yang sama. Di Zarr Anda menambahkannya sendiri, sebagai array tambahan di dalam grup, dan
+      yang dapat dikurangi bukan hanya ruang melainkan juga waktu. Kita menyimpan hujan harian, jumlah bulanan, dan jumlah
+      bulanan pada grid yang empat kali lebih kasar.
+  - n: 9
+    en: "3f5a10839313"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Curah hujan tahunan rata-rata hampir sama di setiap tingkat, dan tingkat yang paling kasar
+      hanya memerlukan sebagian kecil byte. Rata-rata yang kasar sedikit berbeda karena satu piksel kasar di pantai dihitung sama
+      dengan satu piksel di pedalaman.
+
+      Baris di atas tabel adalah jebakan dalam pembuatan salinan seperti ini. Jumlah dari ketiadaan adalah 0, sehingga tanpa
+      `min_count` laut mendapat hujan 0 mm di tempat yang tidak memiliki data, dan rata-ratanya turun setengahnya. Bab 9
+      menunjukkan kekeliruan yang sama dengan chunk yang hilang.
+  - n: 11
+    en: "af4e502a049a"
+    id: |-
+      Curah hujan: CHIRPS version 3, Climate Hazards Center, University of California, Santa Barbara, CC BY 4.0 (ledger L32).
+
+      ## 4. NetCDF sudah hampir menjadi Zarr
+
+      Sebagian besar data iklim tidak tersimpan dalam Zarr. Hujan di bagian ini berasal dari file netCDF, satu untuk setiap
+      tahun. File netCDF-4 adalah file HDF5, dan HDF5 juga memotong array menjadi chunk terkompresi. File itu memiliki indeks
+      posisi chunk-nya, dan hanya itu yang diperlukan Zarr. Jadi kita membaca indeksnya dan membiarkan datanya di tempat. Cara
+      ini dikenal sebagai **Zarr virtual** (ledger L36).
+
+      ![Zarr virtual: sebuah nama menuju satu baris di daftar, dan baris itu menuju byte di file netCDF.](../assets/illustrations/11-virtual.id.svg){fig-alt="Diagram. Pustaka meminta chunk c/10/5/9, daftar memberikan file, letak, dan panjangnya, lalu satu potongan file 2017 diambil."}
+  - n: 13
+    en: "a4e2184744cc"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Kurang dari satu megabyte menyatakan letak semua isi file sebesar 3,5 GB. Prosesnya memakan
+      waktu, karena indeksnya tersebar di seluruh file dan setiap langkah menunggu langkah sebelumnya. Hal ini hanya perlu
+      dilakukan satu kali: daftarnya dapat disimpan dan dibagikan.
+
+      ## 5. Bertanya kepada daftar, bukan kepada data
+
+      Daftar itu adalah tabel biasa, sehingga DuckDB dapat menjawab pertanyaan tentang biaya sebelum satu nilai pun diambil.
+      Baris dihitung dari 60 LS dan kolom dari 180 BB, dengan langkah 0,05 derajat.
+  - n: 15
+    en: "cd4b46507541"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Biaya untuk satu provinsi kecil sama dengan biaya untuk seluruh Jawa, karena satu chunk
+      mencakup 30 kali 10 derajat. Itulah chunk yang dipilih penerbitnya. Store virtual menghemat penyalinan, tetapi tidak dapat
+      mengubah tata letaknya.
+
+      ## 6. Store yang dibuat dari sebuah fungsi
+
+      Bab 9 menyatakan bahwa store adalah kamus dari nama ke byte. Store tidak harus ada di diska. Kita menulis sebuah store yang
+      `get`-nya mengambil sepotong file netCDF, lalu menyerahkannya kepada zarr.
+
+      Ada satu kesulitan. Satu tahun terdiri atas 365 hari dan satu chunk 31 hari, sehingga chunk terakhir setiap file memuat 24
+      hari yang sebenarnya dan 7 hari pengisi. Grid Zarr biasa memiliki chunk dengan satu ukuran, dan tidak dapat menyatakan
+      sambungan setelah 24 hari. Kita melakukannya dengan cara yang salah dulu, untuk melihat apa yang terjadi.
+  - n: 17
+    en: "161769296916"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Array itu memiliki 744 hari untuk 730 hari yang sebenarnya. Hari 365 adalah pengisi, dan
+      setiap tanggal di tahun 2018 terlambat 7 hari. Tidak ada peringatan apa pun, dan peta untuk hari mana pun di tahun 2018
+      tampak seperti peta hujan. Karena itulah alat untuk Zarr virtual menolak menggabungkan file yang chunk-nya tidak pas
+      (ledger L36).
+
+      Jenis grid yang lebih baru memungkinkan setiap chunk memiliki panjangnya sendiri. Grid ini disebut *rectilinear*, masih
+      bersifat eksperimen di pustaka zarr, dan harus diaktifkan (ledger L34). Kita memberinya panjang yang sebenarnya, dan
+      memotong pengisinya.
+
+      ![Chunk untuk dua tahun. Bila semuanya sama panjang, pengisi di 2017 mendorong setiap hari di 2018 ke belakang.](../assets/illustrations/11-padding.id.svg){fig-alt="Dua batang. Di batang atas, 7 hari pengisi berada sebelum 1 Januari 2018 dan jumlahnya 744 hari. Di batang bawah tidak ada pengisi dan jumlahnya 730."}
+  - n: 20
+    en: "f0a09de1e716"
+    id: |-
+      Curah hujan: CHIRPS version 3, Climate Hazards Center, University of California, Santa Barbara, CC BY 4.0 (ledger L32).
+
+      **Lihat dulu sebelum lanjut.** Selisih terbesarnya adalah setengah dari 1/64 mm, yaitu pembulatan pada contoh kita. Jadi
+      kedua jalur memberikan hasil yang sesuai: salinan di repositori, dan netCDF asli yang dibaca lewat store yang hanya ada
+      sebagai sebuah fungsi.
+
+      Contoh itu juga dibuat dengan cara ini: `sample-data/make_rainfall.py` memakai daftar chunk yang sama.
+
+      Untuk pekerjaan sungguhan, pakailah alat yang memang dibuat untuk ini, misalnya VirtualiZarr, yang menemukan chunk dalam
+      banyak format dan menyimpan daftarnya (ledger L36). Gagasannya sama dengan yang baru saja Anda lihat.
+
+      ## Kapan sebaiknya tidak melakukannya
+
+      - **Store virtual bergantung pada pihak lain.** Bila penerbit mengganti sebuah file, posisi dalam daftar menunjuk ke byte
+        yang lain. Simpan ukuran dan tanggal file bersama daftarnya, dan bandingkan sebelum membaca.
+      - **Chunk yang buruk tetap buruk.** Bila pertanyaan Anda tidak cocok dengan chunk-nya dan Anda sering mengajukannya, buat
+        salinan sungguhan dengan tata letak yang lebih baik.
+      - **Store yang berubah setiap menit, dengan banyak penulis**, memerlukan transaksi, yang tidak dimiliki Zarr biasa.
+  - n: 21
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 23
+    en: "3c31e1eb65dd"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | Hari-hari baru tidak terlihat oleh sebagian pembaca | Metadata terkonsolidasi sudah usang | Jalankan `zarr.consolidate_metadata` setelah setiap pembaruan |
+      | Setelah penambahan, sebuah koordinat melompat atau berulang | xarray tidak membandingkan koordinat baru dengan yang lama | Pastikan tanggal baru pertama menyambung tanggal lama terakhir |
+      | Bagian 4 berhenti karena batas waktu terlampaui | Server sumbernya sibuk | Jalankan sel itu lagi, atau baca satu tahun saja |
+      | `Rectilinear chunk grids are experimental` | Pengaturannya belum aktif | `zarr.config.set({"array.rectilinear_chunks": True})` |
+      | `h5py` tidak ada | Paket itu bukan bagian dari zarr atau xarray | Pasang dari conda-forge |
+  - n: 24
+    en: "e7c70c234b2b"
+    id: |-
+      ## Berikutnya
+
+      Bagian V kembali ke DuckDB dan memakainya untuk pekerjaan yang biasanya diserahkan orang kepada alat lain.
+      [Bab 12](12-duckdb-spatial.ipynb) memulainya dengan SQL spasial.

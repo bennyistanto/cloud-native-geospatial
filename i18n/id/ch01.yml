@@ -1,0 +1,268 @@
+# Bab 1, edisi Bahasa Indonesia. Build: python tools/i18n.py build 1
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch01.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 1
+source: en/01-what-cloud-native-means.ipynb
+code:
+  "LON, LAT = 110.3655, -7.8014      # the centre of the city of Yogyakarta": "LON, LAT = 110.3655, -7.8014      # pusat Kota Yogyakarta"
+  "gdal.SetConfigOption(\"CPL_VSIL_NETWORK_STATS_ENABLED\", \"YES\")       # count requests and bytes": "gdal.SetConfigOption(\"CPL_VSIL_NETWORK_STATS_ENABLED\", \"YES\")       # hitung permintaan dan byte"
+  "gdal.SetConfigOption(\"GDAL_DISABLE_READDIR_ON_OPEN\", \"EMPTY_DIR\")   # do not look for files beside this one": "gdal.SetConfigOption(\"GDAL_DISABLE_READDIR_ON_OPEN\", \"EMPTY_DIR\")   # jangan mencari file lain di sampingnya"
+  "    \"\"\"Bytes downloaded and GET requests made by GDAL since the last reset.\"\"\"": "    \"\"\"Byte yang diunduh dan permintaan GET dari GDAL sejak penghitung terakhir dinolkan.\"\"\""
+  "gdal.VSICurlClearCache()          # forget earlier runs, so that the count is honest": "gdal.VSICurlClearCache()          # lupakan eksekusi sebelumnya, agar hitungannya benar"
+  "#| fig-alt: \"Shaded relief map of one block of the elevation file. The land is low and nearly flat in the south, where a marker shows the city of Yogyakarta, and rises northward to the slopes of a volcano cut by valleys. Lower hills stand in the south-east corner.\"": "#| fig-alt: \"Peta relief berbayang dari satu blok file ketinggian. Lahan di selatan rendah dan hampir datar, tempat sebuah penanda menunjukkan Kota Yogyakarta, lalu meninggi ke utara menuju lereng gunung api yang tersayat lembah. Perbukitan yang lebih rendah tampak di sudut tenggara.\""
+  "boxes = collection[\"extent\"][\"spatial\"][\"bbox\"][1:]       # the first box covers the whole collection": "boxes = collection[\"extent\"][\"spatial\"][\"bbox\"][1:]       # kotak pertama mencakup seluruh koleksi"
+  "    \"\"\"A remote file, read with HTTP range requests. `log` lists each request as (start, length).\"\"\"": "    \"\"\"File jarak jauh yang dibaca dengan permintaan rentang HTTP. `log` mencatat setiap permintaan sebagai (awal, panjang).\"\"\""
+  "    \"\"\"Row groups whose bounding box contains the point, from the column statistics alone.\"\"\"": "    \"\"\"Row group yang bounding box-nya memuat titik itu, hanya dari statistik kolom.\"\"\""
+  "#| fig-alt: \"Map of building footprints in one row group. Thousands of small buildings fill a rectangle of the city, packed closely, with streets showing as thin gaps between them and a few larger open areas.\"": "#| fig-alt: \"Peta tapak bangunan dalam satu row group. Ribuan bangunan kecil memenuhi satu persegi panjang di kota, rapat satu sama lain, dengan jalan yang tampak sebagai celah tipis dan beberapa ruang terbuka yang lebih luas.\""
+  "#| fig-alt: \"Two horizontal bars, one per file, each standing for the whole file from its first byte to its last. In the elevation file, the parts read are a sliver at the start and one short stretch. In the building file, they are a sliver partway along and one at the end.\"": "#| fig-alt: \"Dua batang mendatar, satu per file, masing-masing mewakili seluruh file dari byte pertama sampai terakhir. Pada file ketinggian, bagian yang dibaca berupa irisan tipis di awal dan satu ruas pendek. Pada file bangunan, bagian itu berupa irisan tipis di tengah dan satu lagi di akhir.\""
+  "    \"\"\"Fetch one stretch of the DEM file, and return the seconds it took.\"\"\"": "    \"\"\"Ambil satu ruas file DEM, dan kembalikan lamanya dalam detik.\"\"\""
+  "    pairs.append((ask(line, i * 100_000, 1000), ask(line, i * 100_000 + 5_000_000, 1000)))     # the first one also opens the connection": "    pairs.append((ask(line, i * 100_000, 1000), ask(line, i * 100_000 + 5_000_000, 1000)))     # yang pertama juga membuka koneksi"
+  "DELAY = float(min(middle[:3]))                                                   # small reads are almost only waiting": "DELAY = float(min(middle[:3]))                                                   # pembacaan kecil hampir seluruhnya berupa menunggu"
+  "SPEED = float(sizes[-1] / (middle[-1] - DELAY))                              # bytes per second": "SPEED = float(sizes[-1] / (middle[-1] - DELAY))                              # byte per detik"
+  "#| fig-alt: \"Time of one request against its size, on a logarithmic size axis. Orange dots are measurements and a blue line is the model. Both are nearly flat from one thousand to several hundred thousand bytes, and then rise steeply.\"": "#| fig-alt: \"Waktu satu permintaan terhadap ukurannya, dengan sumbu ukuran logaritmik. Titik jingga adalah hasil pengukuran dan garis biru adalah model. Keduanya hampir datar dari seribu sampai beberapa ratus ribu byte, lalu naik tajam.\""
+  "    list(pool.map(lambda c: ask(c, 0, 1), lines))                          # open all connections before the clock starts": "    list(pool.map(lambda c: ask(c, 0, 1), lines))                          # buka semua koneksi sebelum waktu dihitung"
+cells:
+  - n: 0
+    en: "17c8bed2e371"
+    id: |-
+      ---
+      title: "Bab 1: Apa arti cloud-native"
+      glance:
+        build: "dua peta Yogyakarta, masing-masing dari sebagian kecil file jarak jauh yang besar, hitungan byte yang diperlukan, dan model waktunya dalam detik"
+        needs: "lingkungan di environment.yml dan koneksi internet; tidak ada file yang harus diunduh dulu"
+        time: "satu sampai dua menit saat diuji (Windows 11); bergantung pada koneksi Anda, dan sekitar 150 MB diambil"
+        level: "Python dasar; tidak memerlukan bab sebelumnya"
+      ---
+  - n: 1
+    en: "fbce9ae118e3"
+    id: |-
+      # Bab 1: Apa arti cloud-native
+
+      File cloud-native disusun sedemikian rupa sehingga program dapat membaca satu bagiannya lewat jaringan tanpa mengambil
+      sisanya. Bab ini membaca sebagian dari dua file seperti itu, sebuah raster dan sebuah tabel vektor, dan menghitung byte
+      yang melewati jaringan. Setelah itu bab ini mengukur biaya sebuah permintaan dalam detik, karena byte yang sedikit tidak
+      selalu berarti waktu yang singkat. Bab-bab selanjutnya bertumpu pada keduanya.
+  - n: 2
+    en: "b0e1869c2de2"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - menjelaskan bagaimana permintaan rentang HTTP dan tata letak di dalam file bekerja bersama;
+      - membaca satu blok Cloud Optimized GeoTIFF (COG) jarak jauh dan menghitung byte yang diambil;
+      - membaca satu row group file GeoParquet jarak jauh dan menghitung byte yang diambil;
+      - memperkirakan lamanya sebuah pembacaan dari jumlah permintaan dan jumlah byte;
+      - menyatakan kapan cara membaca ini membantu, dan kapan tidak.
+  - n: 3
+    en: "a59667b44799"
+    id: |-
+      **Sebelum menjalankan** bab ini, buat lingkungan di `environment.yml` dan buka notebook ini dengan kernelnya.
+      Sel-selnya membaca file publik di Amazon S3, tanpa akun atau kunci.
+  - n: 4
+    en: "64333a18afe9"
+    id: |-
+      ## 1. Persiapan
+
+      Kedua bagian utama bab ini melihat tempat yang sama: sebuah titik di pusat Kota Yogyakarta. Ukuran dinyatakan dalam
+      megabyte (MB), yaitu 1.000.000 byte.
+  - n: 6
+    en: "d11db134d562"
+    id: |-
+      ## 2. Permintaan rentang
+
+      Server web dapat menawarkan pengiriman ruas byte mana pun dari sebuah file, bukan hanya seluruhnya. Klien memintanya
+      dengan header `Range`, dan server menjawab dengan status 206 beserta byte itu saja. Cara ini disebut permintaan rentang
+      (*range request*). Sel berikut meminta 16 byte pertama sebuah file ketinggian. File itu adalah satu tile Copernicus DEM
+      GLO-30, yang mencakup satu derajat kali satu derajat, di sini 7 sampai 8 LS dan 110 sampai 111 BT (ledger L10).
+
+      ![Mengunduh memindahkan seluruh file. Permintaan rentang memindahkan bagian yang diminta saja.](../assets/illustrations/01-range-request.id.svg){fig-alt="Dua baris. Di atas, sebuah program meminta file dan menerima seluruhnya. Di bawah, program meminta satu rentang byte dan menerima bagian itu saja."}
+  - n: 8
+    en: "a4da4077d4e1"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Statusnya 206, "Partial Content", dan 16 byte tiba. Angka setelah garis miring pada
+      `Content-Range` adalah ukuran seluruh file. Server boleh mengabaikan header itu (ledger L63): jawabannya menjadi 200 dan
+      seluruh isi file dikirim.
+  - n: 9
+    en: "5007abc92b94"
+    id: |-
+      Permintaan rentang saja tidak cukup. Untuk meminta byte yang tepat, klien harus tahu letaknya, dan byte yang diperlukan
+      harus berkumpul di satu tempat. Itulah yang disediakan oleh format file.
+
+      ## 3. Satu blok raster: COG
+
+      COG adalah GeoTIFF yang pikselnya disimpan dalam blok persegi, dengan salinan citra yang lebih kecil, disebut overview,
+      di file yang sama (ledger L9). GDAL membaca awal file untuk mengetahui letak setiap blok, lalu hanya meminta blok yang
+      diperlukan. GDAL juga dapat menghitung lalu lintas jaringannya sendiri setelah fitur itu diaktifkan.
+  - n: 11
+    en: "393a3b19ca94"
+    id: |-
+      Berikutnya, cari blok yang memuat titik itu, lalu baca.
+  - n: 14
+    en: "642bba4d8b60"
+    id: |-
+      Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided
+      under COPERNICUS by the European Union and ESA; all rights reserved (ledger L11). Data ini adalah model permukaan:
+      ketinggiannya mencakup bangunan dan tumbuhan (ledger L10).
+
+      ### Seluruh tile, dengan resolusi rendah
+
+      Overview menjawab pertanyaan lain: seperti apa seluruh tile itu tanpa detailnya? Sel berikut membaca overview yang
+      terkecil.
+  - n: 16
+    en: "b9780abbd2b5"
+    id: |-
+      ## 4. Satu row group tabel: GeoParquet
+
+      Parquet menyimpan tabel dalam row group, dan di dalam setiap row group, setiap kolom disimpan dalam potongan utuhnya
+      sendiri. Metadata file, yang ditulis di bagian akhir, menyatakan letak setiap potongan (ledger L12). GeoParquet adalah
+      Parquet dengan kolom geometri.
+
+      Tabel yang dipakai adalah lapisan bangunan Overture Maps, yang terdiri atas banyak file. Overture menghapus setiap rilis
+      setelah 60 hari (ledger L6), sehingga sel ini menanyakan rilis terbaru kepada katalognya, lalu memakai bounding box di
+      sana untuk menemukan file yang mungkin memuat titik kita.
+  - n: 18
+    en: "7f65d5137e38"
+    id: |-
+      pyarrow dapat membaca dari objek Python apa pun yang berperilaku seperti file. Kelas di bawah adalah objek semacam itu:
+      setiap pembacaan menjadi satu permintaan rentang, dan semuanya dicatat dalam sebuah daftar.
+  - n: 20
+    en: "ee9c8fd3ca8a"
+    id: |-
+      Membuka file hanya membaca metadatanya. Di dalamnya ada nilai terkecil dan terbesar setiap kolom di setiap row group.
+      Overture menyimpan bounding box setiap bangunan di kolom `bbox`, sehingga nilai-nilai ini memberikan wilayah yang
+      dicakup setiap row group, dan menunjukkan row group mana yang memuat titik itu.
+  - n: 24
+    en: "d8486a15a361"
+    id: |-
+      Bangunan: Overture Maps Foundation, © OpenStreetMap contributors dan sumber lain, di bawah Open Database License
+      (ledger L8).
+
+      **Lihat dulu sebelum lanjut.** Row group itu mencakup satu bagian kota yang padu, bukan bangunan yang tersebar di
+      seluruh file. File ini diurutkan sehingga yang bertetangga disimpan bersama. Tanpa urutan itu, bangunan di sekitar satu
+      titik akan tersebar di banyak row group, dan untuk membacanya jauh lebih banyak isi file yang harus diambil.
+
+      ## 5. Apa yang dibaca, dan di mana letaknya dalam file
+
+      Tabel menyandingkan ketiga pembacaan, dan gambar menunjukkan letaknya di dalam setiap file.
+  - n: 27
+    en: "77eaa1751b62"
+    id: |-
+      Bagian berwarna jingga telah dibaca; yang abu-abu tidak pernah diambil. Bagian yang lebih tipis dari 0,4% digambar
+      selebar 0,4% agar terlihat. Kedua pembaca melakukan dua hal yang sama: membaca indeks, lalu membaca apa yang ditunjuk
+      indeks itu. COG menyimpan indeksnya di awal, dan Parquet di akhir.
+  - n: 28
+    en: "36a27dd4ac08"
+    id: |-
+      ## 6. Biaya sebuah permintaan
+
+      Sejauh ini kita menghitung byte. Namun Anda menunggu dalam detik, dan sebuah permintaan memakan waktu meskipun hanya
+      mengambil satu byte: pertanyaannya harus sampai ke server, di sini di Frankfurt, Jerman (Amazon menyebut tempat itu
+      `eu-central-1`), dan jawabannya harus kembali. Untuk mengukurnya kita memerlukan klien kecil yang membiarkan koneksinya
+      tetap terbuka, seperti yang dilakukan pustaka yang baik.
+  - n: 30
+    en: "df615d99a19e"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Membuka koneksi yang aman saja sudah memerlukan beberapa kali pulang-pergi, sebelum
+      pertanyaan pertama. HTTP/1.1 membiarkan koneksi tetap terbuka kecuali diminta lain (ledger L63), tetapi program harus
+      memanfaatkannya. Skrip yang membuka koneksi baru untuk setiap pembacaan membayar biaya yang lebih tinggi itu setiap
+      kali. `RangeFile` di bagian 4 adalah skrip semacam itu.
+
+      Sekarang potongan yang lebih besar, pada satu koneksi yang sudah terbuka. Setiap ukuran diambil lima kali dari tempat
+      yang berbeda, dan kita memakai nilai tengahnya. Jeda dihitung dari ukuran yang kecil dan kecepatan dari yang terbesar,
+      karena pembacaan pendek sering tiba dalam semburan cepat yang tidak dapat dipertahankan oleh pembacaan panjang.
+  - n: 33
+    en: "0d7248bc00af"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Semua pembacaan kecil memakan waktu yang sama. Ukuran baru berpengaruh mulai beberapa
+      ratus kilobyte. Jadi satu pembacaan lengkap memerlukan kira-kira
+
+      `detik = putaran menunggu × jeda + byte / kecepatan`
+
+      dengan catatan bahwa permintaan yang dikirim bersamaan berbagi satu putaran menunggu.
+
+      ![Tiga cara mengambil empat potongan yang sama. Gambaran idenya, bukan hasil pengukuran.](../assets/illustrations/01-waiting.id.svg){fig-alt="Batang waktu. Empat permintaan berurutan menunggu empat kali, empat permintaan bersamaan menunggu bersama, dan satu permintaan panjang menunggu sekali tetapi memindahkan lebih banyak byte."}
+
+      ### Menguji model
+
+      Sebuah model berguna bila dapat memperkirakan sesuatu yang belum pernah dilihatnya. Kita memerlukan 16 potongan
+      berukuran 50 kB yang berjarak 1 MB satu sama lain, persis seperti yang dituntut oleh file dengan urutan buruk. Ada tiga
+      cara untuk mendapatkannya, dan cara keempat: ambil seluruh file.
+  - n: 35
+    en: "1c53af3c3ebb"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Bandingkan dua kolom terakhir. Modelnya sederhana dan jaringan yang sebenarnya tidak
+      pernah tenang, jadi jangan berharap angkanya sama. Model ini sudah cukup baik bila mengurutkan rencana-rencana itu
+      dengan benar. Kelemahan terbesarnya ada pada seluruh file: kecepatan jaringan berubah dari menit ke menit, dan
+      pengiriman yang panjang sering lebih lambat daripada yang pendek.
+
+      ### Dua aturan dari model
+
+      **Kapan membaca melewati celah.** Dua potongan dengan celah di antaranya dapat diambil dengan dua permintaan, atau
+      dengan satu permintaan yang ikut mengambil byte yang tidak berguna. Satu permintaan lebih cepat selama melewati celah itu
+      lebih singkat daripada mengajukan pertanyaan baru: `celah < jeda × kecepatan`. Pembaca yang baik melakukannya sendiri.
+
+      **Berapa permintaan yang terlalu banyak.** Aturan kedua adalah jebakan di bab ini. Persentase file yang Anda ambil tidak
+      banyak menjelaskan waktunya:
+  - n: 37
+    en: "c2e2cfcdbed3"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Kurang dari seperseribu byte, tetapi memakan sebagian besar waktu untuk seluruh file, atau
+      bahkan lebih. Program yang melaporkan "hemat 99,9%" bisa saja tetap lambat. Lihat kedua angkanya, permintaan dan byte.
+
+      Kembali ke pembacaan kita sendiri di bab ini. Apa kata model tentangnya?
+  - n: 39
+    en: "7ab901399e9a"
+    id: |-
+      ### Di mana bab-bab lain memakai hal ini
+
+      Setiap pilihan tentang tata letak file menggeser sebuah titik pada kurva di atas: potongan yang lebih besar berarti
+      pertanyaan yang lebih sedikit dan byte tak berguna yang lebih banyak.
+
+      | Format | Potongannya | Bab |
+      |---|---|---|
+      | GeoParquet | Row group dan page | [4](04-tuning-geoparquet.ipynb) |
+      | COG | Blok dan overview | [7](07-tuning-cogs.ipynb) |
+      | Zarr | Chunk dan shard | [10](10-chunks-and-shards.ipynb) |
+      | Banyak file | Satu pertanyaan untuk setiap file, sebelum data apa pun | [5](05-datasets-of-many-files.ipynb) |
+
+      Jeda ditentukan oleh jarak antara Anda dan server. Program di pusat data yang sama menunggu jauh lebih singkat, sehingga
+      potongan terbaik baginya lebih kecil. Untuk pembaca yang jauh, buatlah potongannya lebih besar.
+  - n: 40
+    en: "8469e1f06736"
+    id: |-
+      ## 7. Kapan cara ini membantu, dan kapan tidak
+
+      - **Membantu bila Anda memerlukan sebagian kecil dari file besar**: satu wilayah, satu kolom, atau tampilan beresolusi
+        rendah.
+      - **Tidak membantu bila Anda memerlukan semuanya.** Membaca seluruh file sepotong demi sepotong memindahkan paling
+        sedikit byte yang sama banyaknya dengan mengunduhnya, dengan permintaan yang lebih banyak.
+      - **Tidak membantu untuk banyak pertanyaan kecil yang diajukan satu per satu.** Bagian 6 menunjukkan bahwa waktu
+        menunggunya lalu lebih mahal daripada byte-nya.
+      - **Bergantung pada urutan data.** Penghematan byte berasal dari data bertetangga yang disimpan bersama.
+        [Bab 3](03-inside-geoparquet.ipynb) kembali membahasnya.
+      - **Untuk pekerjaan berulang, salinan lokal bisa lebih menguntungkan.** Setiap sesi baru mengambil byte itu lagi.
+  - n: 41
+    en: "0f8c4fc8d9eb"
+    id: |-
+      ## Titik periksa
+
+      Sel di bawah berhenti dengan galat bila hasilnya tidak sesuai dengan yang diharapkan bab ini. Ukuran persisnya tidak
+      dibandingkan, karena file bangunan berubah pada setiap rilis Overture.
+  - n: 43
+    en: "cda46055c299"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | `URLError` atau batas waktu terlampaui | Tidak ada koneksi, atau proxy memblokir permintaan | Periksa koneksi, lalu jalankan sel itu lagi |
+      | GDAL melaporkan 0 byte diambil | Data berasal dari cache GDAL dari eksekusi sebelumnya | Jalankan bagian 3 lagi dari sel pertamanya, yang mengosongkan cache |
+      | Bagian 6 memberikan waktu yang aneh | Program lain memakai koneksi yang sama | Jalankan bagian itu lagi; bandingkan urutan rencananya, bukan angkanya |
+      | `HTTP Error 404` di bagian 4 | Rilisnya dihapus saat notebook terbuka | Jalankan bagian 4 lagi dari sel pertamanya, yang mencari rilis terbaru |
+      | `ModuleNotFoundError` | Notebook berjalan di kernel lain | Pilih kernel dari lingkungan di `environment.yml` |
+  - n: 44
+    en: "24158f9c7a53"
+    id: |-
+      ## Berikutnya
+
+      [Bab 2](02-setting-up.ipynb) menyiapkan alat yang dipakai mulai dari sini: DuckDB dengan ekstensinya, dan pengaturan GDAL
+      untuk membaca file jarak jauh.

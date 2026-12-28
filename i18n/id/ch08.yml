@@ -1,0 +1,177 @@
+# Bab 8, edisi Bahasa Indonesia. Build: python tools/i18n.py build 8
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch08.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 8
+source: en/08-cogs-at-scale.ipynb
+code:
+  "    \"\"\"Run a function from an empty cache. Returns its result and [requests, MB, seconds].\"\"\"": "    \"\"\"Jalankan sebuah fungsi dari cache kosong. Mengembalikan hasilnya dan [permintaan, MB, detik].\"\"\""
+  "    \"\"\"The files as one raster.\"\"\"": "    \"\"\"File-file itu sebagai satu raster.\"\"\""
+  "    \"\"\"Opens the raster again for every point, as a function called in a loop would.\"\"\"": "    \"\"\"Membuka raster lagi untuk setiap titik, seperti fungsi yang dipanggil di dalam loop.\"\"\""
+  "    \"\"\"Groups the points by block, and reads every block once.\"\"\"": "    \"\"\"Mengelompokkan titik menurut blok, dan membaca setiap blok satu kali.\"\"\""
+  "    # the second file starts 3600 rows further down, so its blocks do too": "    # file kedua dimulai 3600 baris di bawahnya, demikian pula blok-bloknya"
+  "for _ in range(2):                                                    # twice, and keep the better time": "for _ in range(2):                                                    # dua kali, dan pakai waktu yang lebih baik"
+  "WGS84.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)          # longitude first": "WGS84.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)          # bujur lebih dulu"
+  "    \"\"\"The part of one file that holds the province, at full size or at an overview (0 is the first).\"\"\"": "    \"\"\"Bagian dari satu file yang memuat provinsi, pada ukuran penuh atau pada overview (0 adalah yang pertama).\"\"\""
+  "    \"\"\"The same for several files, from north to south, as one array.\"\"\"": "    \"\"\"Hal yang sama untuk beberapa file, dari utara ke selatan, sebagai satu array.\"\"\""
+  "    \"\"\"Number of the village at each pixel centre, 0 outside.\"\"\"": "    \"\"\"Nomor desa di setiap pusat piksel, 0 di luar desa.\"\"\""
+  "#| fig-alt: \"Two scatter plots of the 438 villages, full image against the 250 m overview. For mean elevation the points lie on the diagonal. For mean slope most points lie far below it, so the overview makes villages look flatter.\"": "#| fig-alt: \"Dua diagram pencar 438 desa, citra penuh terhadap overview 250 m. Untuk ketinggian rata-rata, titik-titiknya terletak pada garis diagonal. Untuk kemiringan rata-rata, sebagian besar titik jauh di bawahnya, sehingga overview membuat desa tampak lebih datar.\""
+  "STEEP = 15                                                            # degrees, a limit chosen for this example": "STEEP = 15                                                            # derajat, batas yang dipilih untuk contoh ini"
+  "#| fig-alt: \"Map of the villages of DI Yogyakarta shaded by hectares of built-up land on slopes over 15 degrees. The darkest villages lie in the south: one in the hills of Imogiri, the others along the coast of Gunungkidul. The plain is pale.\"": "#| fig-alt: \"Peta desa di DI Yogyakarta yang diwarnai menurut luas lahan terbangun, dalam hektare, pada kemiringan lebih dari 15 derajat. Desa dengan warna paling gelap berada di selatan: satu di perbukitan Imogiri, yang lain di sepanjang pantai Gunungkidul. Dataran rendah berwarna pucat.\""
+cells:
+  - n: 0
+    en: "c33ff9ca390e"
+    id: |-
+      ---
+      title: "Bab 8: Membaca banyak COG"
+      glance:
+        build: "statistik ketinggian, kemiringan, dan tutupan lahan untuk 438 desa, dari dua raster jarak jauh yang tidak pernah diunduh seluruhnya"
+        needs: "Bab 3 sudah dijalankan, yang menulis data/villages.parquet; koneksi internet (sekitar 60 MB)"
+        time: "sekitar tiga menit saat diuji (Windows 11); bergantung pada koneksi Anda"
+        level: "Python, NumPy, dan pandas"
+      ---
+  - n: 1
+    en: "d6aabe578f4c"
+    id: |-
+      # Bab 8: Membaca banyak COG
+
+      Membaca satu jendela dari satu file itu mudah. Pekerjaan sesungguhnya meminta ratusan tempat di banyak file, dan di sana
+      piksel yang sama dapat memakan satu detik atau beberapa menit, bergantung pada cara Anda meminta. Bab ini mengukur
+      cara-cara meminta itu, lalu memakai yang terbaik untuk menggambarkan setiap desa di provinsi dari dua raster jarak jauh.
+  - n: 2
+    en: "cdcf3d150609"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - menyajikan banyak file jarak jauh sebagai satu raster;
+      - mengambil nilai di titik dan membaca wilayah tanpa mengambil blok yang sama dua kali;
+      - membaca blok secara paralel, dan mengetahui kapan cara itu tidak lagi membantu;
+      - memutuskan apakah sebuah overview cukup baik untuk suatu statistik, dengan galatnya dalam angka;
+      - menggabungkan raster dengan grid yang berbeda.
+  - n: 3
+    en: "25a4d0d13cf4"
+    id: |-
+      ## 1. Banyak file, satu raster
+
+      Raster virtual mendaftar file beserta tempatnya. Untuk membuatnya, setiap file harus dibuka, sehingga ada biaya permintaan
+      sebelum satu piksel pun dibaca. Kita mencatat setiap langkah dengan statistik jaringan milik GDAL.
+  - n: 5
+    en: "cb53d3afd8f1"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Dua file murah dibuka. Biayanya naik dengan setiap file, dan semuanya terjadi sebelum piksel
+      pertama. Katalog yang sudah mendaftar cakupan dan grid menghindarinya, seperti indeks di Bab 5. Bab 18 membuat katalog
+      seperti itu.
+
+      ## 2. Titik: jawaban yang sama dengan biaya yang sangat berbeda
+
+      Berapa ketinggian di pusat setiap desa? Loop yang paling lazim membuka raster dan membaca satu piksel setiap kali.
+
+      ![Empat belas titik rekaan, dikunjungi dengan dua urutan.](../assets/illustrations/08-points-by-block.id.svg){fig-alt="Dua grid dengan titik yang sama. Di grid pertama jalurnya melompat-lompat dan perlu 14 pembacaan. Di grid kedua jalurnya blok demi blok dan perlu 8."}
+  - n: 7
+    en: "0b56f8827f45"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Baris pertama adalah perkiraan dari delapan titik, dan loop itu adalah keadaan terburuk:
+      semua dilupakan di antara dua titik, seperti pada proses yang terpisah atau layanan web yang sederhana. Aturannya tetap
+      berlaku. Satuan biayanya adalah blok, jadi urutkan pertanyaan menurut blok sebelum mengajukannya.
+
+      ## 3. Blok secara paralel
+
+      Bab 5 menemukan bahwa beberapa permintaan sekaligus mempersingkat waktu tunggu. Di sini pekerjaannya adalah setiap blok
+      model ketinggian yang menyentuh provinsi. Setiap worker membuka salinan rasternya sendiri, karena satu dataset GDAL tidak
+      boleh dipakai oleh dua thread sekaligus (ledger L28).
+  - n: 9
+    en: "ed5c5bb08421"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Baris terakhir adalah satu panggilan untuk seluruh wilayah oleh satu worker. GDAL lalu tahu
+      apa yang diperlukan, dan menggabungkan blok yang bertetangga, sehingga permintaannya paling sedikit. Namun
+      permintaan-permintaan itu tetap ditunggu satu per satu, dan beberapa worker selesai lebih cepat. Waktunya berubah dari satu
+      eksekusi ke eksekusi lain mengikuti jaringan, dan karena itulah sel ini mengukur semuanya dua kali. Lakukan hal yang sama
+      sebelum memercayai selisih yang kecil.
+
+      ## 4. Apakah overview cukup baik?
+
+      Untuk statistik setiap desa kita tidak memerlukan setiap piksel, atau justru perlu? Kita menghitung ketinggian rata-rata
+      dan kemiringan rata-rata semua desa dari citra penuh dan dari tiga overview, lalu membandingkannya. Pertama, sebuah grid
+      yang menyatakan piksel mana milik desa mana:
+  - n: 13
+    en: "982d842872b3"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Untuk sebagian besar desa, ketinggian rata-rata bertahan bahkan pada overview paling kasar,
+      dengan sebagian kecil byte: setengah dari desa-desa itu meleset kurang dari setengah meter. Galat terbesarnya lebih dari
+      sepuluh meter, jadi lihat juga keadaan terburuknya, bukan hanya nilai tengahnya. Kemiringan tidak bertahan, karena
+      dihitung dari selisih antara piksel bertetangga, dan tetangganya sekarang lebih berjauhan. Aturannya: rata-rata dan jumlah
+      dapat berasal dari overview, tetapi apa pun yang menyangkut tepi, nilai ekstrem, atau tetangga tidak dapat. Bila ragu,
+      bandingkan untuk beberapa desa, seperti di sini.
+
+      ## 5. Sebuah jebakan: raster virtual melupakan overview
+
+      Bagian 4 menggabungkan array secara manual, padahal bagian 1 memiliki alat untuk menggabungkan file. Alasannya adalah
+      sebuah jebakan. Raster virtual mengingat *nama* file-filenya, bukan cara file itu dibuka. Lihat apa yang dihasilkan ketika
+      kita menggabungkan file yang dibuka pada sebuah overview.
+  - n: 15
+    en: "bcfe899527fc"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Ukuran dan koordinatnya milik overview, sedangkan pikselnya berasal dari tempat lain. Tidak
+      ada galat dan tidak ada peringatan, dan petanya tampak seperti bentang alam. Saat bab ini ditulis, cara itu memberikan
+      ketinggian yang salah sampai ratusan meter. Kesalahan itu ditemukan hanya karena bagian 4 membandingkannya dengan citra
+      penuh. Bandingkan setiap jalan pintas dengan jalan panjangnya satu kali.
+
+      ## 6. Dua raster dengan grid yang berbeda
+
+      Sekarang pertanyaan yang memerlukan kedua raster: di mana ada lahan terbangun di tanah yang curam? Tutupan lahan memiliki
+      piksel 10 m, dan model ketinggian 30 m. Lahan terbangun kita ubah menjadi 0 dan 1, lalu kita rata-ratakan ke grid
+      ketinggian, yang menghasilkan *porsi* lahan terbangun di setiap piksel ketinggian. Yang dirata-ratakan bukan kelas, hanya
+      ya atau tidak.
+
+      ![Dari sembilan kode menjadi satu porsi. Pertanyaannya dulu, rata-ratanya kemudian.](../assets/illustrations/08-share.id.svg){fig-alt="Sembilan kode tutupan lahan menjadi sembilan angka satu dan nol, terbangun atau tidak. Rata-ratanya, 0,44, adalah porsi lahan terbangun di satu piksel yang lebih besar."}
+  - n: 18
+    en: "747fc84cf18e"
+    id: |-
+      Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under
+      COPERNICUS by the European Union and ESA; all rights reserved (ledger L11). © ESA WorldCover project 2021 / Contains
+      modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (ledger L25). Batas desa: BIG.
+
+      **Lihat dulu sebelum lanjut.** Ini latihan, bukan peta bahaya. Model ketinggiannya adalah model permukaan, yang mencakup
+      bangunan dan pohon (ledger L10), sehingga bangunan tinggi di tanah datar memiliki tepi yang "curam". Peta tutupan lahan
+      memiliki kesalahannya sendiri, dan longsor memerlukan lebih dari sekadar lereng. Yang ditunjukkan latihan ini adalah
+      metodenya: dua raster jarak jauh, dua grid, 438 wilayah, dan tidak ada file yang diunduh seluruhnya.
+  - n: 20
+    en: "9e07b512e7e9"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Untuk tile ketinggian, penghematannya tidak besar: provinsi ini mengisi sebagian besar
+      tile-nya. Membaca dengan cara cloud-native bermanfaat bila wilayahnya kecil dibandingkan filenya. Bila Anda memerlukan
+      sebagian besar isi file, atau memerlukannya berkali-kali, salinlah satu kali.
+
+      ## Apa yang dipilih
+
+      | Pertanyaan | Cara meminta |
+      |---|---|
+      | Gambar wilayah yang luas | Satu pembacaan pada resolusi layar: GDAL mengambil overview |
+      | Banyak titik | Kelompokkan menurut blok, dan baca setiap blok satu kali |
+      | Satu wilayah luas | Satu panggilan, atau beberapa worker paralel bila bloknya banyak |
+      | Banyak wilayah terpisah | Worker paralel, masing-masing dengan dataset sendiri: mulai dengan 4 |
+      | Rata-rata dan jumlah per wilayah | Overview, setelah diperiksa pada beberapa contoh |
+      | Kemiringan, tepi, nilai ekstrem | Citra penuh |
+      | Piksel yang sama berulang kali | Salinan lokal |
+  - n: 21
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 23
+    en: "081f50262849"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | Pembacaan kadang berhenti atau menghasilkan galat | Penyimpanan membatasi permintaan | Kurangi worker, dan atur `GDAL_HTTP_MAX_RETRY` dan `GDAL_HTTP_RETRY_DELAY` |
+      | Piksel salah, atau program berhenti mendadak, saat memakai thread | Dua thread memakai satu dataset | Buka raster di setiap worker |
+      | Sebuah desa tidak memiliki nilai | Desa itu lebih kecil daripada satu piksel overview | Pakai tingkat yang lebih halus |
+      | Bentuk dan raster tidak saling bertumpuk | Sumbunya tertukar | Atur `OAMS_TRADITIONAL_GIS_ORDER`, seperti di bagian 4 |
+  - n: 24
+    en: "70c6b9407f93"
+    id: |-
+      ## Berikutnya
+
+      Bagian IV menambahkan waktu. Raster harian selama setahun berarti ratusan file, dan COG tidak memiliki jawaban yang baik
+      untuk "bagaimana tempat ini berubah?". Zarr memilikinya. [Bab 9](09-inside-a-zarr-store.ipynb) membongkarnya secara
+      manual.

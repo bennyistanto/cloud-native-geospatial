@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yogyakarta: a map with no server</title>
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<style>
+  html, body { margin: 0; height: 100%; font: 14px/1.45 system-ui, sans-serif; color: #1a1a1a; }
+  #map { position: absolute; inset: 0; background: #eef3f5; }
+  #panel { position: absolute; top: 10px; left: 10px; width: 250px; max-height: calc(100% - 60px); overflow: auto; box-sizing: border-box;
+           background: #fff; padding: 12px 14px; border-radius: 6px; box-shadow: 0 1px 6px rgb(0 0 0 / .3); }
+  #panel h1 { font-size: 16px; margin: 0; display: inline; }
+  #panel summary { cursor: pointer; margin-bottom: 6px; }
+  #panel label { display: block; margin: 7px 0; }
+  #panel select, #panel input[type=range] { width: 100%; box-sizing: border-box; }
+  #panel select { padding: 4px; font: inherit; }
+  .bar { height: 10px; border-radius: 2px; background: linear-gradient(to right, #cce3fd, #6aabf1, #2370cd, #0e3d7e); }
+  .ends { display: flex; justify-content: space-between; font-size: 12px; }
+  .cover { font-size: 12px; columns: 2; margin: 4px 0; padding: 0; list-style: none; }
+  .cover i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; }
+  .dot { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 0; }
+  #panel p { font-size: 12px; margin: 8px 0 0; }
+  #language { float: right; font: inherit; font-size: 12px; background: none; border: 1px solid #8a9496; border-radius: 3px; cursor: pointer; }
+  .maplibregl-popup-content { font: inherit; padding: 10px 14px; }
+  .maplibregl-popup-content table { border-spacing: 0; } .maplibregl-popup-content td { padding: 1px 10px 1px 0; }
+  @media (max-width: 600px) { #panel { width: 200px; font-size: 13px; } }
+</style>
+</head>
+<body>
+<div id="map" role="region" aria-label="Map"></div>
+<form id="panel" onsubmit="return false">
+  <button id="language" type="button"></button>
+  <details id="controls" open><summary><h1 data-t="title"></h1></summary>
+  <label><span data-t="colour"></span>
+    <select id="value"><option value="built" data-t="built"></option><option value="height" data-t="height"></option></select></label>
+  <div class="bar"></div><div class="ends"><span id="low"></span><span id="high"></span></div>
+  <label><span data-t="regency"></span><select id="regency"><option value="" data-t="all"></option></select></label>
+  <label><span id="atleast"></span><input id="least" type="range" min="0" max="100" step="5" value="0"></label>
+  <label><input id="cover" type="checkbox"> <span data-t="cover"></span></label>
+  <ul class="cover" id="classes" hidden></ul>
+  <label><input id="relief" type="checkbox"> <span data-t="relief"></span></label>
+  <p data-t="hint"></p>
+  <p><i class="dot" style="background:#00b894"></i><span data-t="schools"></span> <i class="dot" style="background:#f47230"></i><span data-t="hospitals"></span></p>
+  </details>
+  <p id="message" role="status"></p>
+</form>
+<script src="lib/pmtiles.js"></script>
+<script src="lib/cog-protocol.js"></script>
+<script type="module">
+import * as maplibregl from './lib/maplibre-gl.mjs';
+
+const here = new URL('.', location.href).href;
+const words = {
+  en: { title: 'Yogyakarta, with no server', colour: 'Colour the villages by', built: 'Built-up land (%)', height: 'Average height (m)', regency: 'Regency or city',
+        all: 'All', atleast: 'Built-up land of at least', cover: 'Land cover 2021', relief: '3D relief', hint: 'Zoom in for buildings. Click a village.',
+        schools: 'schools', hospitals: 'hospitals', area: 'Area', other: 'Bahasa Indonesia', failed: 'Some map data could not be read.', page: 'Yogyakarta: a map with no server',
+        classes: { 10: 'Trees', 20: 'Shrubs', 30: 'Grass', 40: 'Crops', 50: 'Built-up', 60: 'Bare', 80: 'Water', 90: 'Wetland', 95: 'Mangroves' } },
+  id: { title: 'Yogyakarta, tanpa server', colour: 'Warnai desa menurut', built: 'Lahan terbangun (%)', height: 'Ketinggian rata-rata (m)', regency: 'Kabupaten atau kota',
+        all: 'Semua', atleast: 'Lahan terbangun minimal', cover: 'Tutupan lahan 2021', relief: 'Relief 3D', hint: 'Perbesar peta untuk melihat bangunan. Klik sebuah desa.',
+        schools: 'sekolah', hospitals: 'rumah sakit', area: 'Luas', other: 'English', failed: 'Sebagian data peta tidak dapat dibaca.', page: 'Yogyakarta: peta tanpa server',
+        classes: { 10: 'Pohon', 20: 'Semak', 30: 'Rumput', 40: 'Pertanian', 50: 'Terbangun', 60: 'Terbuka', 80: 'Air', 90: 'Lahan basah', 95: 'Mangrove' } } };
+const COVER = { 10: '#006400', 20: '#ffbb22', 30: '#ffff4c', 40: '#f096ff', 50: '#fa0000', 60: '#b4b4b4', 80: '#0064c8', 90: '#0096a0', 95: '#00cf75' };
+const SCALE = { built: [0, 25, 60, 100], height: [0, 150, 400, 900] };
+const REGENCIES = ['Bantul', 'Gunungkidul', 'Kota Yogyakarta', 'Kulon Progo', 'Sleman'];
+const $ = id => document.getElementById(id);
+const asked = new URLSearchParams(location.search);
+let language = asked.get('lang') === 'id' ? 'id' : 'en';
+
+// PMTiles and COG are read in parts, straight from the files beside this page
+maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile);
+maplibregl.addProtocol('cog', MaplibreCOGProtocol.cogProtocol);
+const cog = here + 'landcover.tif';
+const rgb = Object.fromEntries(Object.entries(COVER).map(([k, c]) => [k, [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))]));
+MaplibreCOGProtocol.setColorFunction(cog, (pixel, colour) => { const c = rgb[pixel[0]]; colour.set(c ? [...c, 255] : [0, 0, 0, 0]); });
+
+const ramp = v => ['interpolate', ['linear'], ['get', v], ...SCALE[v].flatMap((s, i) => [s, ['#cce3fd', '#6aabf1', '#2370cd', '#0e3d7e'][i]])];
+const map = new maplibregl.Map({
+  container: 'map', hash: true, center: [110.45, -7.86], zoom: 9.6, minZoom: 8, maxZoom: 17, maxPitch: 75,
+  maxBounds: [[109.4, -8.75], [111.45, -7.0]],
+  attributionControl: { compact: true, customAttribution:
+    'Boundaries: BIG | Buildings: © OpenStreetMap contributors, Microsoft, Google, Overture Maps Foundation (ODbL) | Land cover: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0) | Heights: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved' },
+  style: {
+    version: 8,
+    sources: {
+      villages: { type: 'vector', url: `pmtiles://${here}villages.pmtiles` },
+      buildings: { type: 'vector', url: `pmtiles://${here}buildings.pmtiles` },
+      shade: { type: 'raster-dem', url: `pmtiles://${here}terrain.pmtiles`, encoding: 'terrarium', tileSize: 256 },
+      ground: { type: 'raster-dem', url: `pmtiles://${here}terrain.pmtiles`, encoding: 'terrarium', tileSize: 256 },
+      cover: { type: 'raster', url: `cog://${cog}`, tileSize: 256 },
+      labels: { type: 'geojson', data: here + 'labels.geojson' } },
+    layers: [
+      { id: 'background', type: 'background', paint: { 'background-color': '#eef3f5' } },
+      { id: 'villages', type: 'fill', source: 'villages', 'source-layer': 'villages', paint: { 'fill-color': ramp('built'), 'fill-opacity': 0.8 } },
+      { id: 'cover', type: 'raster', source: 'cover', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.85, 'raster-resampling': 'nearest' } },
+      { id: 'shade', type: 'hillshade', source: 'shade', paint: { 'hillshade-exaggeration': 0.45 } },
+      { id: 'borders', type: 'line', source: 'villages', 'source-layer': 'villages', paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.3, 14, 1.5] } },
+      { id: 'buildings', type: 'fill-extrusion', source: 'buildings', 'source-layer': 'buildings', minzoom: 14,
+        paint: { 'fill-extrusion-color': ['match', ['get', 'class'], ['school', 'college', 'university', 'kindergarten'], '#00b894', ['hospital', 'clinic'], '#f47230', '#d5dadb'],
+                 'fill-extrusion-height': ['case', ['>', ['get', 'height'], 0], ['get', 'height'], 4], 'fill-extrusion-opacity': 0.9 } },
+      { id: 'names', type: 'symbol', source: 'labels', minzoom: 11.5,
+        layout: { 'text-field': ['get', 'village'], 'text-font': ['sans-serif'], 'text-size': 12, 'symbol-sort-key': ['-', ['get', 'km2']] },
+        paint: { 'text-color': '#1a1a1a', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } } ],
+    sky: {} } });
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
+
+function show() {
+  const w = words[language], value = $('value').value, least = +$('least').value;
+  document.documentElement.lang = language; document.title = w.page; $('language').textContent = w.other;
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = w[e.dataset.t]; });
+  $('low').textContent = SCALE[value][0]; $('high').textContent = SCALE[value][3] + (value === 'height' ? '+' : '');
+  $('atleast').textContent = `${w.atleast} ${least} %`;
+  $('classes').hidden = !$('cover').checked;
+  $('classes').replaceChildren(...Object.keys(COVER).map(k => {
+    const li = document.createElement('li'), i = document.createElement('i'); i.style.background = COVER[k]; li.append(i, w.classes[k]); return li; }));
+  if (!map.getLayer('villages')) return;
+  const rules = ['all', ['>=', ['get', 'built'], least], ...($('regency').value ? [['==', ['get', 'regency'], $('regency').value]] : [])];
+  map.setPaintProperty('villages', 'fill-color', ramp(value));
+  map.setFilter('villages', rules);
+  map.setLayoutProperty('cover', 'visibility', $('cover').checked ? 'visible' : 'none');
+}
+if (innerWidth < 600) $('controls').open = false;                // on a phone the map comes first
+$('regency').append(...REGENCIES.map(r => new Option(r, r)));
+for (const id of ['cover', 'relief']) $(id).checked = asked.has(id);
+if (asked.has('value')) $('value').value = asked.get('value');
+if (asked.has('least')) $('least').value = asked.get('least');
+$('panel').addEventListener('input', show);
+$('language').addEventListener('click', () => { language = language === 'en' ? 'id' : 'en'; show(); });
+const relief = () => { map.setTerrain($('relief').checked ? { source: 'ground', exaggeration: 1.5 } : null); };
+$('relief').addEventListener('change', () => { relief(); map.easeTo({ pitch: $('relief').checked ? 60 : 0 }); });
+
+map.on('load', () => { show(); relief(); });
+map.on('error', e => { console.error(e.error); $('message').textContent = words[language].failed; });
+map.once('idle', () => { document.body.dataset.ready = 'yes'; });
+map.on('click', 'villages', e => {
+  const p = e.features[0].properties, w = words[language], table = document.createElement('table'), name = document.createElement('strong');
+  name.textContent = p.village;
+  for (const [label, value] of [[w.regency, p.regency], [w.area, `${p.km2.toLocaleString(language)} km²`], [w.built, p.built], [w.height, p.height.toLocaleString(language)]]) {
+    const row = table.insertRow(); row.insertCell().textContent = label; row.insertCell().textContent = value; }
+  const box = document.createElement('div'); box.append(name, table);
+  new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(box).addTo(map);
+});
+map.on('mouseenter', 'villages', () => { map.getCanvas().style.cursor = 'pointer'; });
+map.on('mouseleave', 'villages', () => { map.getCanvas().style.cursor = ''; });
+window.map = map;
+show();
+</script>
+</body>
+</html>

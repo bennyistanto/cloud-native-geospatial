@@ -14,7 +14,7 @@ project:
   resources:
     - assets/fonts/
     - assets/brand/
-    - sample-data/
+    - assets/hero/
 
 # Written by tools/prepare.py from tutorial.yml: the chapter menus in the navbar and one sidebar per
 # language. Do not edit _nav.yml; edit tutorial.yml.
@@ -33,19 +33,24 @@ filters:
   - assets/glance.lua
   - assets/translation-status.lua
   - assets/ledger-links.lua
+  - assets/untranslated-links.lua
   - assets/callouts.lua
 osgeoid:
-  site-url: https://osgeo.id/tutorial-template/
+  site-url: https://osgeo.id/cloud-native-geospatial/
 
 website:
-  title: "Tutorial template"
-  site-url: https://osgeo.id/tutorial-template/
+  title: "Cloud-Native Geospatial"
+  site-url: https://osgeo.id/cloud-native-geospatial/
   favicon: assets/brand/osgeoid-emblem-circle.png
   page-navigation: true
+  # The card that chat programs and social media show for a link to the site.
+  image: assets/hero/card.jpg
+  open-graph: true
+  twitter-card: true
   search:
     location: navbar
     type: overlay
-  repo-url: https://github.com/osgeoid/tutorial-template
+  repo-url: https://github.com/osgeoid/cloud-native-geospatial
   repo-branch: main
   repo-actions: [source, issue]
 
@@ -64,7 +69,7 @@ website:
       - href: https://osgeo.id/
         text: osgeo.id
       - icon: github
-        href: https://github.com/osgeoid/tutorial-template
+        href: https://github.com/osgeoid/cloud-native-geospatial
         aria-label: GitHub
 
   page-footer:
@@ -77,7 +82,7 @@ website:
       <span class="t-en">Text under</span><span class="t-id">Teks berlisensi</span>
       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>,
       <span class="t-en">code under</span><span class="t-id">kode berlisensi</span>
-      <a href="https://github.com/osgeoid/tutorial-template/blob/main/LICENSE">MPL 2.0</a>
+      <a href="https://github.com/osgeoid/cloud-native-geospatial/blob/main/LICENSE">MPL 2.0</a>
 
 format:
   html:

@@ -1,0 +1,260 @@
+# Bab 5, edisi Bahasa Indonesia. Build: python tools/i18n.py build 5
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch05.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 5
+source: en/05-datasets-of-many-files.ipynb
+code:
+  "boxes = collection[\"extent\"][\"spatial\"][\"bbox\"][1:]       # the first box covers the whole collection": "boxes = collection[\"extent\"][\"spatial\"][\"bbox\"][1:]       # kotak pertama mencakup seluruh koleksi"
+  "#| fig-alt: \"Map of Java made of one rectangle per row group, shaded by buildings per square kilometre. Greater Jakarta, Bandung, Semarang, Yogyakarta and Surabaya stand out as dark clusters of small rectangles, and mountains and forests are covered by large pale ones.\"": "#| fig-alt: \"Peta Jawa yang tersusun dari satu persegi panjang per row group, diwarnai menurut jumlah bangunan per kilometer persegi. Jabodetabek, Bandung, Semarang, Yogyakarta, dan Surabaya menonjol sebagai kelompok gelap persegi panjang kecil, sedangkan gunung dan hutan tertutup persegi panjang besar yang pucat.\""
+  "groups = groups.assign(km2=km2, density=groups[\"buildings\"] / km2).sort_values(\"km2\", ascending=False)   # small ones on top": "groups = groups.assign(km2=km2, density=groups[\"buildings\"] / km2).sort_values(\"km2\", ascending=False)   # yang kecil di atas"
+  "    \"\"\"Run a query, and record its requests, megabytes and seconds.\"\"\"": "    \"\"\"Jalankan sebuah kueri, dan catat permintaan, megabyte, dan detiknya.\"\"\""
+  "#| fig-alt: \"Map of building footprints in the city of Yogyakarta, coloured by source, with the city outline. One source covers most of the city, and the others fill in among it.\"": "#| fig-alt: \"Peta tapak bangunan di Kota Yogyakarta, diwarnai menurut sumbernya, dengan garis batas kota. Satu sumber mencakup sebagian besar kota, dan sumber lainnya mengisi di sela-selanya.\""
+  "    \"\"\"Seconds to the first and to the last byte of a range request.\"\"\"": "    \"\"\"Detik sampai byte pertama dan byte terakhir dari sebuah permintaan rentang.\"\"\""
+  "    \"\"\"Seconds to fetch the pieces with this many connections, opened beforehand.\"\"\"": "    \"\"\"Detik untuk mengambil potongan-potongan itu dengan sekian koneksi, yang sudah dibuka sebelumnya.\"\"\""
+  "DELAY = round(min(delay, 0.25), 3)                             # at most 0.25 s, so that the chapter ends in time": "DELAY = round(min(delay, 0.25), 3)                             # paling lama 0,25 detik, agar bab ini tidak terlalu lama"
+  "    \"\"\"Write the table as this many files, each holding one stretch of the curve. Returns their names.\"\"\"": "    \"\"\"Tulis tabel sebagai sekian file, masing-masing memuat satu ruas kurva. Mengembalikan nama-namanya.\"\"\""
+  "    \"\"\"Requests, megabytes and seconds of a query on these files of the store, and its result.\"\"\"": "    \"\"\"Permintaan, megabyte, dan detik sebuah kueri pada file-file di penyimpanan ini, beserta hasilnya.\"\"\""
+  "#| fig-alt: \"Two bar charts comparing the layouts for one small window. Requests rise from 1 to 256 files, and fall to a small number with an index. Megabytes are highest for 256 files without an index and lowest for 256 files with one.\"": "#| fig-alt: \"Dua diagram batang yang membandingkan tata letak untuk satu jendela kecil. Jumlah permintaan naik dari 1 sampai 256 file, dan turun menjadi sedikit dengan indeks. Megabyte tertinggi pada 256 file tanpa indeks dan terendah pada 256 file dengan indeks.\""
+cells:
+  - n: 0
+    en: "5f8ba2f0b2bc"
+    id: |-
+      ---
+      title: "Bab 5: Dataset dengan banyak file"
+      glance:
+        build: "peta kepadatan Jawa hanya dari metadata, bangunan satu kota dari tabel global, dan perbandingan empat tata letak dataset Anda sendiri"
+        needs: "Bab 3 dan 4 sudah dijalankan, yang menulis data/villages.parquet dan data/buildings_box.parquet; koneksi internet"
+        time: "sekitar tiga menit saat diuji (Windows 11); bergantung pada koneksi Anda"
+        level: "Python; SQL dijelaskan saat muncul"
+      ---
+  - n: 1
+    en: "4361bd79f6c3"
+    id: |-
+      # Bab 5: Dataset dengan banyak file
+
+      Tabel besar dibagi ke banyak file. Pembaca lalu memiliki tiga kesempatan untuk melewati data: seluruh file, row group,
+      dan kolom. Paruh pertama bab ini memakai ketiganya pada lapisan bangunan global Overture Maps, dan menghitung apa yang
+      diambil setiap kueri. Paruh kedua beralih ke sisi penerbit data: sebuah tabel dibagi dengan beberapa cara, disajikan dari
+      server web kecil dengan jeda yang realistis, lalu diukur tata letak mana yang paling murah untuk dikueri.
+
+      ![Tiga kesempatan untuk melewati data. Oranye adalah yang masih harus diambil.](../assets/illustrations/05-three-skips.id.svg){fig-alt="Tiga langkah. Satu file dari banyak file, dua row group dari sembilan di file itu, dan dua kolom dari tujuh."}
+  - n: 2
+    en: "e9256113e804"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - memilih file yang tepat dari dataset besar sebelum membuka satu pun;
+      - menjawab pertanyaan hanya dari metadata;
+      - menulis filter yang memungkinkan DuckDB melewati row group;
+      - menghitung byte dan permintaan sebuah kueri;
+      - mengakhiri dengan uji spasial yang tepat;
+      - mengukur biaya sebuah permintaan, dan berapa byte nilainya;
+      - menentukan ke dalam berapa file data Anda sendiri dibagi, dan menambahkan indeksnya.
+  - n: 3
+    en: "4f940b138a61"
+    id: |-
+      **Sebelum menjalankan** bab ini, jalankan [Bab 3](03-inside-geoparquet.ipynb) dan [Bab 4](04-tuning-geoparquet.ipynb).
+
+      ## 1. Wilayah kajian
+
+      DuckDB menjalankan SQL langsung pada file Parquet, lokal atau jarak jauh. Kueri pertama menggabungkan kelurahan-kelurahan
+      di Kota Yogyakarta menjadi satu bentuk dengan `ST_Union_Agg`. Bounding box-nya menjadi filter pertama yang kasar, dan
+      bentuk tepatnya menjadi filter terakhir.
+  - n: 5
+    en: "146b08cc65c3"
+    id: |-
+      ## 2. Memilih file
+
+      Lapisan bangunan terbagi ke ratusan file. DuckDB dapat mengambil semuanya dengan `*`, tetapi metadata di akhir setiap
+      file akan dibaca hanya untuk mengetahui bahwa sebagian besar berada di tempat lain. Katalog Overture mendaftar bounding
+      box setiap file, sehingga kita dapat memilih lebih dulu.
+  - n: 7
+    en: "10134544e14a"
+    id: |-
+      Berapa yang dihemat dengan cara itu? DuckDB dapat melaporkan ukuran metadata di file-file yang dipilih, yang memberikan
+      perkiraan untuk sisanya.
+  - n: 9
+    en: "16915b98e007"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Baris terakhir adalah perkiraan dari file-file yang dipilih, bukan pengukuran semuanya.
+
+      ## 3. Peta hanya dari metadata
+
+      Metadata tidak hanya memandu kueri. Untuk setiap row group, metadata memuat jumlah baris dan batasnya, yaitu jumlah dan
+      luas: sebuah kepadatan. Sel berikut memetakan bangunan di Jawa tanpa membaca satu bangunan pun.
+  - n: 12
+    en: "1a80b9017eca"
+    id: |-
+      Sumber: Overture Maps Foundation (ledger L8), statistik row group.
+
+      **Lihat dulu sebelum lanjut.** Setiap row group memuat jumlah bangunan yang kurang lebih sama, sehingga di tempat yang
+      padat persegi panjangnya kecil. Peta ini kasar: persegi panjangnya saling menutupi, menjorok ke laut, dan yang memuat
+      beberapa tempat berjauhan tampak kosong. Peta ini baik sebagai pandangan pertama sebelum mengambil datanya, dan hanya
+      memakai apa yang memang selalu diambil pembaca.
+
+      ## 4. Menghitung apa yang diambil sebuah kueri
+
+      DuckDB dapat mencatat permintaan HTTP-nya. Fungsi di bawah menjalankan sebuah kueri dan menjumlahkan catatannya. Cache
+      DuckDB untuk file jarak jauh juga dimatikan, agar sebuah kueri tidak tampak murah hanya karena kueri sebelumnya sudah
+      mengambil datanya.
+  - n: 14
+    en: "5e9e44672426"
+    id: |-
+      ## 5. Memfilter dengan bounding box
+
+      Setiap bangunan memiliki bounding box di kolom `bbox`. Empat perbandingan di bawah mempertahankan bangunan yang kotaknya
+      bersentuhan dengan kotak kota. DuckDB lebih dulu membandingkannya dengan nilai terkecil dan terbesar setiap row group,
+      dan melewati row group yang tidak mungkin cocok.
+  - n: 16
+    en: "89aa57ec4a6f"
+    id: |-
+      Untuk menghitung, DuckDB hanya memerlukan kolom-kolom `bbox`. Kueri berikutnya juga memerlukan geometri, yang jauh lebih
+      besar daripada kolom lain, dan tiga kolom kecil.
+  - n: 18
+    en: "92187fd866c8"
+    id: |-
+      Berapa biaya kolom yang sama tanpa filter? Untuk mengetahuinya, kolom itu tidak perlu diunduh: metadata memuat ukuran
+      terkompresi setiap column chunk. Metadata juga menyatakan berapa row group yang lolos dari filter.
+  - n: 21
+    en: "31dfb03cb397"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Filter ini hanya berhasil karena dua hal yang dilakukan penerbitnya: menyimpan bounding
+      box, dan menyimpan yang bertetangga bersama. Filter pada kolom yang tidak berurutan seperti itu, misalnya `height > 20`,
+      harus membaca kolom tersebut di setiap row group.
+
+      ## 6. Bentuk yang tepat
+
+      Kotak itu juga menangkap bangunan di luar kota. Sel berikut mempertahankan bangunan yang sentroidnya terletak di dalam
+      kota, sehingga bangunan di perbatasan dihitung satu kali. Baris-barisnya sudah ada di memori, jadi tidak ada lagi yang
+      diambil.
+  - n: 23
+    en: "53f1b47ed353"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Overture menggabungkan beberapa sumber, dan hanya sedikit bangunan yang memiliki tinggi
+      atau kelas. Nilai kosong berarti tidak ada yang mencatatnya, bukan berarti bangunan itu tidak memilikinya. Periksa
+      seberapa penuh sebuah kolom sebelum memakainya.
+
+      ## 7. Peta sumber data
+  - n: 25
+    en: "808e678fe196"
+    id: |-
+      Bangunan: Overture Maps Foundation, © OpenStreetMap contributors dan sumber lain, di bawah Open Database License
+      (ledger L8). Garis batas kota: Badan Informasi Geospasial (BIG).
+
+      ## 8. Biaya sebuah permintaan
+
+      Sejauh ini kita menghitung permintaan dan byte. Mana yang membuat pembaca menunggu? Sel berikut meminta potongan dengan
+      berbagai ukuran dari penyimpanan Overture lewat satu koneksi terbuka, dan mencatat kapan byte pertama dan byte terakhir
+      tiba.
+  - n: 27
+    en: "0232345a3a92"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Seribu byte dan seratus ribu byte memakan waktu yang hampir sama, karena waktu tunggunya
+      adalah perjalanan pulang-pergi. Baris terakhir yang dicetak adalah nilai tukar antara permintaan dan byte: bila dua
+      potongan yang Anda perlukan lebih berdekatan daripada itu, ambil keduanya dalam satu permintaan dan buang yang ada di
+      antaranya. Karena itulah DuckDB meminta satu juta byte sekaligus di Bab 4.
+
+      Solusi lainnya adalah meminta beberapa potongan pada waktu yang sama.
+  - n: 29
+    en: "46605a6766ae"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Meminta lebih banyak sekaligus memang membantu, tetapi manfaatnya makin kecil, karena
+      semua permintaan berbagi satu jalur. Angka-angka ini hanya berlaku untuk satu komputer, satu jaringan, dan satu waktu tertentu. Angka
+      Anda akan berbeda, jadi ukurlah sebelum menyetel.
+
+      ## 9. Penyimpanan jarak jauh di komputer Anda sendiri
+
+      Sekarang sisi sebaliknya: bagaimana *kita* sebaiknya membagi sebuah tabel? Perbandingan yang adil memerlukan server yang
+      selalu berperilaku sama. Kita memakai lagi server kecil dari Bab 4, dan membuatnya menunggu sebelum setiap jawaban selama
+      jeda pada penyimpanan yang sebenarnya.
+  - n: 31
+    en: "d9627672cd30"
+    id: |-
+      ## 10. Satu file, atau banyak?
+
+      Kita menulis 200.000 bangunan dari Bab 4 sebagai 1, 16, 64, dan 256 file. Semuanya mengikuti kurva Hilbert, memakai row
+      group berisi 10.000 baris dan geometri bawaan, sehingga hanya jumlah filenya yang berbeda.
+  - n: 33
+    en: "87503039642a"
+    id: |-
+      Dua pertanyaan diajukan kepada setiap tata letak. Yang pertama meminta satu jendela kecil, seperti sebuah peta. Yang
+      kedua menghitung bangunan menurut sumbernya, seperti sebuah laporan, dan memerlukan satu kolom kecil dari setiap baris.
+  - n: 35
+    en: "6cd03a4aa95c"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Semua tata letak memberikan jawaban yang sama. Lebih banyak file berarti lebih sedikit
+      data untuk sebuah jendela, sampai batas tertentu. Setelah itu biaya footer yang menentukan: setiap file memilikinya, dan pembaca
+      harus membuka setiap file untuk mengetahui bahwa file itu tidak diperlukan. Laporan menunjukkan biaya yang sama tanpa
+      keuntungan apa pun. Inilah *masalah file kecil* (small files problem). Jedanya adalah jeda yang kita ukur, tetapi server
+      kita tidak membatasi kecepatan, sehingga pada jaringan yang sebenarnya jumlah megabyte akan menambah waktu ini.
+
+      ## 11. Indeks untuk file-file itu
+
+      Bagian 2 menghindari masalah ini dengan membaca katalog Overture, yang mendaftar batas setiap file. Kita dapat melakukan
+      hal yang sama untuk data kita sendiri dengan satu tabel kecil.
+
+      ![Satu pertanyaan, tiga tata letak. Garis gelap di akhir setiap file adalah footer-nya, dan oranye adalah yang diambil pembaca.](../assets/illustrations/05-small-files.id.svg){fig-alt="Satu file: footer dan satu bagian dibaca. Banyak file: semua footer dibaca. Banyak file dengan indeks: indeks, satu footer, dan satu bagian dibaca."}
+  - n: 38
+    en: "5c90d1e2019d"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Indeks mengurangi permintaan untuk 256 file menjadi hanya beberapa, dan mengambil data
+      paling sedikit. Meskipun begitu, satu file tunggal menjawab lebih cepat pada eksekusi yang ditampilkan. Tabel seukuran ini
+      tidak perlu dibagi; indeks bermanfaat bila datanya terlalu besar untuk satu file. Indeks juga menjadi hal kedua yang harus
+      dimutakhirkan, jadi tulislah dalam skrip yang sama dengan datanya. Bab 18 mengembangkan gagasan ini menjadi katalog STAC
+      yang dipahami program lain.
+
+      ## 12. Membagi menurut apa yang difilter orang
+
+      Nama folder juga dapat memuat nilai, seperti pada `provider=OpenStreetMap/`. DuckDB membacanya dari path, dan melewati
+      file dengan nilai lain tanpa membukanya.
+  - n: 40
+    en: "195d699a2d35"
+    id: |-
+      Pilih kolom dengan sedikit nilai yang disebut dalam sebagian besar kueri, misalnya tahun atau provinsi. Kolom dengan ribuan
+      nilai menghadirkan kembali masalah file kecil.
+
+      ## Apa yang dipilih
+
+      - **Sampai sekitar 2 GB:** satu file, diurutkan seperti di Bab 4. Batas itu berasal dari panduan GeoParquet (ledger L20).
+      - **Lebih besar:** bagi menurut urutan ruang yang sama. Setiap file bangunan Overture memuat sekitar lima juta baris.
+      - **Lebih dari segelintir file:** terbitkan indeks atau katalog bersamanya.
+      - **Data yang bertambah setiap hari:** satu file per periode, digabungkan menjadi file yang lebih besar dari waktu ke
+        waktu.
+
+      ## 13. Menyimpan data kota
+
+      Overture menghapus rilis ini dalam 60 hari (ledger L6), jadi simpan yang Anda perlukan bersama nama rilisnya.
+  - n: 42
+    en: "46fe4c65589d"
+    id: |-
+      Open Database License juga berlaku untuk file ini. Bila Anda menerbitkannya, sertakan kredit dan lisensinya.
+
+      **Di QGIS.** Tambahkan `data/buildings_city.parquet` dengan cara yang sama seperti di Bab 3, lalu perbesar petanya. Urutan
+      spasial juga membantu di sini: untuk peta seluas 1,1 kali 0,8 km, QGIS membaca 2,4 MB dari 7,8 MB dalam uji kami (ledger L67).
+      QGIS versi lama mungkin tidak mendukung file ini, karena tipe geometrinya baru belakangan ditambahkan ke Parquet (ledger L65).
+  - n: 43
+    en: "69bd9ebbac39"
+    id: |-
+      ## Titik periksa
+
+      Hitungannya berubah pada setiap rilis, sehingga sel ini menguji batas dan bukan angka persisnya.
+  - n: 45
+    en: "310be924944d"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | `HTTP Error 404` | Rilisnya dihapus saat notebook terbuka | Jalankan bagian 2 lagi, yang mencari rilis terbaru |
+      | Kueri lambat, atau mengambil jauh lebih banyak daripada yang ditampilkan | Perbandingan `bbox` tidak ada di klausa `WHERE` | Filter dengan kotaknya dulu, seperti di bagian 5, dan uji bentuk tepatnya sesudahnya |
+      | `different coordinate reference systems` | Satu geometri memakai `EPSG:4326` dan yang lain `OGC:CRS84` | Keduanya berupa bujur dan lintang di sini: beri keduanya satu nama dengan `ST_SetCRS` |
+      | `Table with name ... already exists` | Sel dengan `CREATE TABLE` dijalankan dua kali | Mulai ulang kernel dan jalankan dari atas |
+      | Bagian 10 tidak dapat terhubung | Sel server belum dijalankan, atau bagian 13 sudah menghentikannya | Jalankan sel di bagian 9 lagi |
+  - n: 46
+    en: "4e499f164e1c"
+    id: |-
+      ## Berikutnya
+
+      Bagian III melakukan hal yang sama untuk raster. [Bab 6](06-inside-a-cog.ipynb) membongkar Cloud Optimized GeoTIFF secara
+      manual, dan dua bab sesudahnya menyetelnya serta membaca banyak tempat sekaligus. [Bab 12](12-duckdb-spatial.ipynb)
+      menunjukkan lebih banyak SQL spasial DuckDB.

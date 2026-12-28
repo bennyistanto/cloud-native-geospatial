@@ -95,6 +95,8 @@ def chapters() -> list[dict]:
     out = []
     for n, ch in enumerate(t["chapters"], start=1):
         slug = ch["slug"]
+        if m := re.match(r"(\d+)-", slug):              # the number in the file name, so that a chapter can be
+            n = int(m.group(1))                        # published before the ones that come ahead of it
         files = {lang: chapter_file(lang, slug) for lang in LANGS}
         if not any(files.values()):
             raise SystemExit(f"tutorial.yml: chapter {slug} has no file in en/ or id/")
@@ -105,7 +107,7 @@ def chapters() -> list[dict]:
         source = ch.get("source", default_source)
         if not files.get(source):                      # written only in the other language so far
             source = next(lang for lang in LANGS if files[lang])
-        out.append({"n": n, "slug": slug, "files": files, "title": title, "summary": summary,
+        out.append({"n": n, "slug": slug, "files": files, "title": title, "summary": summary, "part": ch.get("part"),
                     "source": source, "has_title": {lang: lang in titles for lang in LANGS}})
     return out
 

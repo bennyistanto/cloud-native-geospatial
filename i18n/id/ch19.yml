@@ -1,0 +1,214 @@
+# Bab 19, edisi Bahasa Indonesia. Build: python tools/i18n.py build 19
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch19.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 19
+source: en/19-a-maplibre-map-from-pmtiles.ipynb
+code:
+  "    before = sum(4 ** i for i in range(z))                       # all tiles of the lower zooms": "    before = sum(4 ** i for i in range(z))                       # semua tile pada zoom yang lebih rendah"
+  "    while s:                                                     # from large squares to small ones: which quarter, and turn": "    while s:                                                     # dari persegi besar ke kecil: perempat yang mana, lalu putar"
+  "#| fig-alt: \"Tiles of zoom 12 over Yogyakarta as squares, coloured from light to dark blue by their order in the file. An orange line connects them in that order. It winds from tile to neighbouring tile and rarely jumps.\"": "#| fig-alt: \"Tile zoom 12 di atas Yogyakarta sebagai persegi, diwarnai dari biru muda ke biru tua menurut urutannya di dalam file. Garis oranye menghubungkannya dalam urutan itu. Garisnya berkelok dari satu tile ke tile tetangganya dan jarang melompat.\""
+  "        if byte < 128:                                           # the last byte of a number is below 128": "        if byte < 128:                                           # byte terakhir sebuah angka bernilai di bawah 128"
+  "for i in range(n):                                               # 0 means: directly after the one before": "for i in range(n):                                               # 0 berarti: tepat setelah yang sebelumnya"
+cells:
+  - n: 0
+    en: "069a2f1db2e0"
+    id: |-
+      ---
+      title: "Bab 19: Peta MapLibre dari PMTiles"
+      glance:
+        build: "satu file PMTiles dari tile di Bab 16, pembaca yang ditulis sendiri, dan halaman web dengan warna, filter, dan popup"
+        needs: "Bab 7 dan 16 sudah dijalankan, yang menulis data/dem_diy.tif, data/village_tiles.parquet, dan data/villages_simple.parquet; koneksi internet untuk pustaka petanya"
+        time: "kurang dari satu menit saat diuji (Windows 11)"
+        level: "Python; sedikit HTML dan JavaScript, dijelaskan saat muncul"
+      ---
+  - n: 1
+    en: "ba7f41691704"
+    id: |-
+      # Bab 19: Peta MapLibre dari PMTiles
+
+      Bab 16 memotong data desa menjadi 89 vector tile dan menyimpannya dalam tabel. Peramban memerlukannya satu per satu,
+      menurut alamat. Jawaban yang lama adalah server tile yang berjalan sepanjang hari, atau folder berisi ribuan file kecil.
+      PMTiles adalah jawaban ketiga: **satu file** yang memuat semua tile, dengan direktori di bagian depan. Peramban meminta
+      rentang byte, seperti pada setiap format lain di tutorial ini. Di bab ini Anda membuat filenya, membacanya secara manual,
+      dan menampilkan petanya.
+  - n: 2
+    en: "0f3a282f5db3"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - menjelaskan bagaimana sebuah tile ditemukan di file PMTiles dengan satu atau dua pembacaan;
+      - menulis file PMTiles dari tile di dalam tabel;
+      - membuat halaman MapLibre dengan warna menurut data, filter, dan popup;
+      - mengubah angka di peta tanpa memotong tile-nya lagi;
+      - menghindari penghitungan fitur di layar, dan jebakan lainnya.
+  - n: 3
+    en: "3cafe7ecad3d"
+    id: |-
+      ## 1. Satu angka untuk setiap tile
+
+      Sebuah tile memiliki tiga angka: zoom, kolom, baris. PMTiles mengubahnya menjadi satu, yaitu **ID tile**. Angka itu lebih
+      dulu menghitung semua tile pada zoom yang lebih rendah, lalu mengikuti kurva Hilbert yang mengurutkan bangunan kita di Bab 4
+      (ledger L54). Tetangga di peta menjadi tetangga di dalam file.
+  - n: 6
+    en: "612de805052d"
+    id: |-
+      ## 2. Filenya
+
+      File PMTiles memiliki lima bagian: header 127 byte, direktori akar, metadata sebagai JSON, direktori daun untuk file besar,
+      dan tile-nya. Spesifikasinya mengharuskan header dan direktori akar muat dalam 16.384 byte pertama (ledger L54). Jadi satu
+      pembacaan sebesar itu selalu memberi tahu pembaca ke mana harus melanjutkan. Penulisnya ada di `demo/pmtiles.py`, sekitar
+      60 baris Python biasa.
+
+      ![Bagian-bagian file PMTiles yang kecil, dan dua permintaan yang mengambil satu tile. Tidak menurut skala.](../assets/illustrations/19-pmtiles.id.svg){fig-alt="Batang berisi header, direktori akar, metadata, dan tile. Permintaan pertama mencakup bagian depan file, dan yang kedua mengambil satu tile."}
+  - n: 8
+    en: "cc5902dc9f82"
+    id: |-
+      ### Baca secara manual
+
+      File yang hanya pernah dibaca oleh penulisnya sendiri belum layak dipercaya. Kita mendekode header dan direktorinya dari
+      byte-byte itu. Sebuah direktori adalah empat daftar, satu setelah yang lain: langkah di antara ID tile, *run length*,
+      ukuran, dan posisi. Angka kecil memerlukan satu byte, yang lebih besar dua atau lebih.
+  - n: 10
+    en: "f51096155112"
+    id: |-
+      **Lihat dulu sebelum lanjut.** `run lengths` disediakan untuk tempat-tempat yang tidak berubah. Bila 4.096 tile laut sama
+      semua, file menyimpan satu tile dan satu entri:
+  - n: 12
+    en: "b38cc9089dab"
+    id: |-
+      ## 3. Apa yang diunduh pengunjung
+
+      Sebuah layar menampilkan segelintir tile. Kita berperan sebagai peramban, dan meminta tile untuk tampilan awal pada zoom 9
+      dan untuk tampilan dekat pada zoom 12, dari server dengan jeda 50 milidetik. Sebagai pembanding, desa yang sama sebagai file
+      utuh.
+  - n: 14
+    en: "ab0bfcddb597"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Untuk 438 desa, seluruh file GeoParquet bahkan lebih kecil daripada tampilan awal, dan untuk
+      lapisan yang kecil dan sederhana, satu file utuh adalah pilihan yang wajar. Perbedaannya terletak pada apa yang terjadi
+      selanjutnya: satu tampilan PMTiles akan memerlukan biaya yang kurang lebih sama dengan data desa seluruh negeri, karena
+      sebuah layar memuat jumlah tile yang tetap. File utuh membesar bersama datanya.
+
+      ### Server yang tidak mengenal rentang
+
+      Semuanya bergantung pada jawaban server terhadap "minta byte 0 sampai 16.383". Server web kecil bawaan Python tidak mengenal
+      pertanyaan itu:
+  - n: 16
+    en: "2e78b2b421ca"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Status 206 berarti "ini bagiannya". Status 200 berarti "ini semuanya", dan itu bukan galat:
+      pembaca yang ceroboh akan mengambil byte-byte pertama dan mengunduh seluruh file lagi untuk setiap tile. Uji servernya
+      dengan satu permintaan `Range` sebelum Anda menerbitkan. GitHub Pages menjawab dengan 206 (ledger L2).
+
+      ## 4. Halamannya
+
+      Sekarang petanya. MapLibre GL JS menggambar vector tile di peramban. Kita menyalin pustakanya ke samping halaman kita,
+      sehingga pengunjung tidak menghubungi server lain; `demo/build.py` memeriksa setiap file terhadap checksum yang diketahui.
+      Sejak versi 6 MapLibre hanya tersedia sebagai modul JavaScript, dan karena itulah halamannya memakai `import` (ledger L55).
+
+      Halaman di bawah ini lengkap. Baca satu kali, lalu baca catatan di bawahnya.
+  - n: 18
+    en: "7cbb464f0277"
+    id: |-
+      1. `addProtocol` mengajari MapLibre alamat yang dimulai dengan `pmtiles://`. Pustaka di baliknya melakukan apa yang
+         dilakukan bagian 2 secara manual.
+      2. `promoteId` menjadikan kode desa sebagai identitas setiap fitur (ledger L55).
+      3. Warnanya adalah sebuah **ekspresi**, rumus kecil yang dijalankan untuk setiap desa: ambil sebuah angka, lalu cari
+         warnanya di antara titik-titik tetap. Jarak titik-titik itu tidak sama, karena sebagian besar desa terletak di tempat
+         rendah.
+      4. Angka-angkanya berasal dari file tersendiri. Bagian berikutnya menjelaskan alasannya.
+      5. Filter juga sebuah ekspresi. Filter menentukan fitur mana yang digambar, tanpa permintaan baru.
+      6. `setText` menampilkan kata-katanya sebagai teks biasa. Jangan pernah memasukkan nilai atribut ke halaman dengan `setHTML`
+         kecuali Anda sendiri yang menulisnya: sebuah nama di file data dapat berisi kode.
+
+      ## 5. Angka baru pada tile lama
+
+      Cara yang biasa untuk mewarnai peta adalah menulis angkanya ke dalam tile. Ketika satu angka berubah, semua tile harus
+      dipotong lagi. Di sini tile hanya memuat bentuk dan kode. Angkanya dikirim dalam file kecil, dan peramban menggabungkannya
+      menurut kode. Untuk angka yang berubah setiap hari, misalnya curah hujan, hanya file ini yang harus berubah.
+
+      ![Bentuk dan angka dikirim terpisah dan bertemu di peramban.](../assets/illustrations/19-join.id.svg){fig-alt="Tiga area dengan kode A, B, dan C, tabel dengan satu angka untuk setiap kode, dan area yang sama diwarnai menurut angkanya."}
+  - n: 20
+    en: "038e654033d0"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Ada konsekuensinya: angka yang digabungkan seperti ini berfungsi untuk warna dan pengaturan
+      gambar lainnya, tetapi tidak untuk filter (ledger L55). Kabupaten dan kota dapat difilter di sini karena ada di dalam tile.
+      Penggeser untuk ketinggian memerlukan ketinggian itu di dalam tile, dan peta lengkapnya memakai cara itu.
+
+      Lihat peta Anda. Buka terminal di folder tutorial, jalankan server kecil yang mengenal rentang, dan buka alamatnya di
+      peramban. Klik ganda pada `index.html` tidak berhasil, karena peramban tidak mengizinkan halaman membaca file lain dari
+      diska.
+
+      ```
+      python tools/range_server.py data/map 8000
+      ```
+
+      Lalu buka <http://127.0.0.1:8000/>.
+
+      ## 6. Jangan menghitung apa yang Anda lihat
+
+      Peramban dapat menyebutkan fitur mana yang ada di layar, dengan `queryRenderedFeatures`. Tampak menarik untuk menghitungnya bagi
+      label seperti "438 desa terlihat". Namun desa yang terletak di batas tile ada satu kali di setiap tile yang disentuhnya.
+  - n: 22
+    en: "99ca657870e7"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Pada zoom rendah hitungannya benar, sehingga uji singkat akan lolos. Galatnya membesar ketika
+      orang memperbesar peta. Di halaman dari bagian 4, dengan filter Sleman dan pada zoom 11,7, `queryRenderedFeatures` memberi
+      kami 105 fitur untuk 75 desa. Dokumentasi fungsi itu juga memperingatkan hal ini. Hitung kodenya dan bukan fiturnya, dan
+      jangan pernah menjumlahkan luas dari tile: bentuknya sudah dipotong dan disederhanakan untuk digambar (ledger L55). Untuk
+      angka, bertanyalah kepada file GeoParquet.
+
+      **Di QGIS.** **Add Vector Layer** juga membuka `data/map/villages.pmtiles`, dan memperlihatkan jebakan yang sama: 832 fitur
+      untuk 438 desa, terpotong di tepi tile (ledger L67). Bukalah untuk memeriksa tile-nya, dan pakai `data/villages.parquet` untuk
+      analisis.
+
+      ## 7. Peta lengkapnya
+
+      Peta daring tutorial ini memakai bagian-bagian yang sama dengan lebih banyak lapisan:
+      <https://osgeo.id/cloud-native-geospatial/demo/>. Halamannya adalah
+      [`demo/index.html`](https://github.com/osgeoid/cloud-native-geospatial/blob/main/demo/index.html).
+
+      ![Desa-desa yang diwarnai menurut persentase lahan terbangunnya pada 2021, di atas relief berbayang. Kota Yogyakarta tampak menonjol.](../assets/maps/villages.jpg){fig-alt="Peta web Daerah Istimewa Yogyakarta. Panel di kiri memuat pilihan warna, filter kabupaten, dan penggeser. Desa berwarna biru muda sampai biru tua; yang paling gelap membentuk kelompok rapat di selatan gunung api Merapi, yang tampak sebagai relief abu-abu di bagian atas."}
+
+      ![Lebih dekat dari zoom 14, bangunan dari Bab 5 muncul dalam tiga dimensi, dengan sekolah berwarna hijau dan rumah sakit berwarna oranye. Klik membuka popup.](../assets/maps/buildings.jpg){fig-alt="Tampilan miring pusat kota Yogyakarta dengan ribuan balok bangunan abu-abu muda. Beberapa berwarna hijau atau oranye. Sebuah popup menampilkan desa Ngupasan, 0,68 kilometer persegi, 92 persen lahan terbangun."}
+
+      Batas wilayah: Badan Informasi Geospasial (BIG), untuk penggunaan nonkomersial. Bangunan: © OpenStreetMap contributors, Microsoft, Google, oleh Overture Maps Foundation, di bawah ODbL (ledger L8). Tutupan lahan: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium, CC BY 4.0. Ketinggian: Copernicus DEM (ledger L11).
+
+      Beberapa keputusan di baliknya:
+
+      - **Bangunan hanya ada pada zoom 14.** Di bawahnya, bangunan terlalu kecil untuk dilihat. Di atasnya, MapLibre memperbesar
+        tile zoom 14. Tingginya dalam meter (ledger L50), dan bangunan tanpa tinggi yang diketahui digambar setinggi 4 m.
+      - **Nama berada di file titik tersendiri.** Nama yang ditempatkan menurut poligon akan berulang di setiap tile.
+      - **Dua bahasa** berasal dari satu tabel kata di halaman itu, bukan dari dua halaman.
+      - **Kredit sumber data** adalah bagian dari peta, karena setiap lisensi di atas memintanya.
+
+      ## 8. Kapan sebaiknya tidak melakukannya
+
+      - **Beberapa ratus bentuk sederhana:** file GeoJSON sebagai sumber lebih sedikit pekerjaannya.
+      - **Data yang berubah setiap menit:** filenya ditulis sebagai satu kesatuan. Pakai server tile, atau penggabungan dari
+        bagian 5.
+      - **Bentuk yang persis:** tile sudah disederhanakan dan dibulatkan untuk layar. Sediakan file GeoParquet untuk diunduh.
+      - **Server tanpa rentang, atau tanpa izin bagi halaman lain** (Bab 18): petanya tetap kosong.
+  - n: 23
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 25
+    en: "2bac7182b0d6"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | Peta kosong, tanpa pesan | `source-layer` berbeda dari nama di dalam tile | Cetak metadata filenya; namanya ada di `vector_layers` |
+      | "Failed to fetch" atau pesan tentang CORS | Halamannya dibuka dari diska, atau servernya melarang halaman lain | Pakai server kecil itu; lihat Bab 18 untuk header-nya |
+      | Semuanya abu-abu | Penggabungannya tidak menemukan apa pun | `promoteId` harus menyebut field yang ada di dalam tile, dengan jenis yang sama |
+      | Pemuatan pertama sangat lambat | Server mengabaikan rentang | Uji apakah statusnya 206, seperti di bagian 3 |
+      | `maplibregl is not defined` | Contoh lama dengan `<script src>` | Versi 6 memerlukan `import`, atau pakai versi 5 |
+  - n: 26
+    en: "3ce60aab6e6c"
+    id: |-
+      ## Berikutnya
+
+      [Bab 20](20-rasters-terrain-and-publishing.ipynb) menambahkan tutupan lahan dan relief tiga dimensi, lalu menerbitkan
+      petanya dengan GitHub Actions.

@@ -6,28 +6,221 @@
 # in only one of them. Give a title in each language you have (or plan to have); a missing title falls
 # back to the other language.
 #
+# A chapter with `part:` begins a new group in the sidebar and in the chapter tables of the home pages.
+#
 # source: the language a chapter is written in first. The other version is its translation, and
 # tools/translations.py checks whether that translation is still up to date. Default: source-language.
 
 title:
-  en: "Tutorial template"
-  id: "Templat tutorial"
+  en: "Cloud-Native Geospatial: GeoParquet, COG, Zarr and STAC with DuckDB"
+  id: "Geospasial Cloud-Native: GeoParquet, COG, Zarr, dan STAC dengan DuckDB"
+
+# The menu bar and the sidebar show this one; the full title does not fit there.
+short-title:
+  en: "Cloud-Native Geospatial"
+  id: "Geospasial Cloud-Native"
 
 source-language: en
 
 chapters:
-  - slug: 01-first-steps
+  - slug: 01-what-cloud-native-means
+    part:
+      title:
+        en: "I. Start"
+        id: "I. Awal"
+      question:
+        en: "What does it mean to read a part of a file?"
+        id: "Apa artinya membaca sebagian file?"
     title:
-      en: "First steps"
-      id: "Langkah pertama"
+      en: "What cloud-native means"
+      id: "Apa arti cloud-native"
     summary:
-      en: "A small notebook chapter: a table, a figure and a check, with every box this template provides"
-      id: "Bab notebook kecil: sebuah tabel, sebuah gambar, dan sebuah pemeriksaan, dengan setiap kotak yang disediakan templat ini"
+      en: "Read one block of a remote elevation file and one row group of a remote building table, count the bytes, and predict the seconds"
+      id: "Membaca satu blok file elevasi jarak jauh dan satu row group tabel bangunan jarak jauh, menghitung byte yang diambil, dan memperkirakan waktunya"
 
-  - slug: 02-writing-a-chapter
+  - slug: 02-setting-up
     title:
-      en: "Writing a chapter"
-      id: "Menulis sebuah bab"
+      en: "Setting up"
+      id: "Persiapan"
     summary:
-      en: "The house style: structure, boxes, claims and translation. Written in English only, so the Indonesian side shows a placeholder"
-      id: "Gaya penulisan: struktur, kotak, klaim, dan terjemahan. Baru ditulis dalam bahasa Inggris, sehingga versi Indonesia menampilkan halaman pengganti"
+      en: "Check the environment, load DuckDB's spatial and httpfs extensions, set the axis order, and measure what the GDAL settings save"
+      id: "Memeriksa lingkungan, memuat ekstensi spatial dan httpfs DuckDB, mengatur urutan sumbu, dan mengukur penghematan dari pengaturan GDAL"
+
+  - slug: 03-inside-geoparquet
+    part:
+      title:
+        en: "II. Tables"
+        id: "II. Tabel"
+      question:
+        en: "How does GeoParquet let a reader skip?"
+        id: "Bagaimana GeoParquet membuat pembaca dapat melewati data?"
+    title:
+      en: "Inside a GeoParquet file"
+      id: "Isi sebuah file GeoParquet"
+    summary:
+      en: "Decode the format by hand, and answer a spatial query on a remote 500 MB file without a Parquet library"
+      id: "Membongkar format secara manual, lalu menjawab kueri spasial pada file jarak jauh 500 MB tanpa pustaka Parquet"
+
+  - slug: 04-tuning-geoparquet
+    title:
+      en: "Tuning GeoParquet"
+      id: "Menyetel GeoParquet"
+    summary:
+      en: "Measure order, row groups, version 2.0, page index, compression, precision, encodings and Bloom filters, one at a time"
+      id: "Mengukur pengaruh urutan, row group, versi 2.0, page index, kompresi, presisi, encoding, dan Bloom filter, satu per satu"
+
+  - slug: 05-datasets-of-many-files
+    title:
+      en: "Datasets of many files"
+      id: "Dataset dengan banyak file"
+    summary:
+      en: "Map Java from metadata alone, measure what a request costs, then split and index your own data"
+      id: "Memetakan Jawa hanya dari metadata, mengukur biaya sebuah permintaan, lalu membagi dan mengindeks data sendiri"
+
+  - slug: 06-inside-a-cog
+    part:
+      title:
+        en: "III. Images"
+        id: "III. Citra"
+      question:
+        en: "How does a COG serve a window?"
+        id: "Bagaimana COG menyajikan sebuah jendela?"
+    title:
+      en: "Inside a COG"
+      id: "Isi sebuah COG"
+    summary:
+      en: "Read a remote COG in plain Python: header, blocks, predictor and overviews, checked against GDAL"
+      id: "Membaca COG jarak jauh dengan Python saja: header, blok, predictor, dan overview, lalu dicocokkan dengan GDAL"
+
+  - slug: 07-tuning-cogs
+    title:
+      en: "Tuning a COG"
+      id: "Menyetel COG"
+    summary:
+      en: "Block size, compression, permitted error and overviews, each measured alone on heights and on land cover"
+      id: "Ukuran blok, kompresi, batas galat, dan overview, masing-masing diukur sendiri pada data ketinggian dan tutupan lahan"
+
+  - slug: 08-cogs-at-scale
+    title:
+      en: "Reading COGs at scale"
+      id: "Membaca banyak COG"
+    summary:
+      en: "Elevation, slope and land cover for 438 villages from remote rasters, and when an overview is good enough"
+      id: "Ketinggian, kemiringan, dan tutupan lahan 438 desa dari raster jarak jauh, serta kapan overview sudah memadai"
+
+  - slug: 09-inside-a-zarr-store
+    part:
+      title:
+        en: "IV. Time"
+        id: "IV. Waktu"
+      question:
+        en: "How does Zarr hold many days?"
+        id: "Bagaimana Zarr menyimpan banyak hari?"
+    title:
+      en: "Inside a Zarr store"
+      id: "Isi sebuah Zarr store"
+    summary:
+      en: "From a question to a file name, bytes and numbers: chunks, Blosc and shards decoded in plain Python"
+      id: "Dari pertanyaan ke nama file, byte, dan angka: chunk, Blosc, dan shard dibaca dengan Python saja"
+
+  - slug: 10-chunks-and-shards
+    title:
+      en: "Chunks and shards"
+      id: "Chunk dan shard"
+    summary:
+      en: "Predict what a layout costs, measure it for maps and time series, and avoid losing data when writing"
+      id: "Memperkirakan biaya sebuah tata letak, mengukurnya untuk peta dan deret waktu, dan mencegah data hilang saat menulis"
+
+  - slug: 11-zarr-that-grows
+    title:
+      en: "Zarr that grows"
+      id: "Zarr yang terus bertambah"
+    summary:
+      en: "Add new months, keep copies at lower detail, and read 7 GB of netCDF as Zarr without copying it"
+      id: "Menambah bulan baru, menyimpan salinan yang lebih kasar, dan membaca 7 GB netCDF sebagai Zarr tanpa menyalinnya"
+
+  - slug: 12-duckdb-spatial
+    part:
+      title:
+        en: "V. DuckDB"
+        id: "V. DuckDB"
+      question:
+        en: "What can SQL do with maps, pixels and web services?"
+        id: "Apa yang dapat dilakukan SQL dengan peta, piksel, dan layanan web?"
+    title:
+      en: "Spatial SQL with DuckDB"
+      id: "SQL spasial dengan DuckDB"
+    summary:
+      en: "Areas, neighbours and merged districts, then 3.5 million buildings joined to villages, made faster with a grid, in little memory"
+      id: "Luas, tetangga, dan penggabungan kecamatan, lalu 3,5 juta bangunan digabungkan dengan desa, dipercepat dengan grid, dengan memori kecil"
+
+  - slug: 13-rasters-as-tables
+    title:
+      en: "Rasters as tables"
+      id: "Raster sebagai tabel"
+    summary:
+      en: "Slope, village statistics and the paths of water in SQL, checked against NumPy"
+      id: "Kemiringan, statistik per desa, dan aliran air dengan SQL, diperiksa dengan NumPy"
+
+  - slug: 14-what-changed
+    title:
+      en: "What changed? Comparing two releases"
+      id: "Apa yang berubah? Membandingkan dua rilis"
+    summary:
+      en: "Buildings added, removed and redrawn between two Overture releases, and a small patch instead of a new copy"
+      id: "Bangunan yang ditambah, dihapus, dan digambar ulang di antara dua rilis Overture, serta file perubahan kecil sebagai pengganti salinan baru"
+
+  - slug: 15-web-services-as-tables
+    title:
+      en: "Web services as tables"
+      id: "Layanan web sebagai tabel"
+    summary:
+      en: "Satellite scenes and earthquakes read from web addresses and joined to villages, with no client library"
+      id: "Citra satelit dan gempa bumi dibaca dari alamat web lalu digabungkan dengan desa, tanpa pustaka klien"
+
+  - slug: 16-tiles-and-topology
+    title:
+      en: "Tiles and topology"
+      id: "Tile dan topologi"
+    summary:
+      en: "Simpler borders without gaps, and vector tiles made in SQL and decoded by hand"
+      id: "Batas yang lebih sederhana tanpa celah, serta vector tile yang dibuat dengan SQL dan dibaca secara manual"
+
+  - slug: 17-which-format-when
+    part:
+      title:
+        en: "VI. Publish"
+        id: "VI. Terbitkan"
+      question:
+        en: "Which format, how is it found, and how does it reach a map?"
+        id: "Format mana, bagaimana ditemukan, dan bagaimana menjadi peta?"
+    title:
+      en: "Which format, when"
+      id: "Format mana, kapan"
+    summary:
+      en: "The same data as COG, Zarr, Parquet and four vector formats: what each question costs in each, and what gets lost on the way"
+      id: "Data yang sama sebagai COG, Zarr, Parquet, dan empat format vektor: biaya setiap pertanyaan di tiap format, dan apa yang hilang di perjalanan"
+
+  - slug: 18-your-own-stac-catalogue
+    title:
+      en: "Your own STAC catalogue"
+      id: "Katalog STAC Anda sendiri"
+    summary:
+      en: "A static catalogue that survives a move, mistakes that a validator accepts, and one Parquet file that answers searches"
+      id: "Katalog statis yang tetap utuh saat dipindahkan, kesalahan yang lolos dari validator, dan satu file Parquet yang melayani pencarian"
+
+  - slug: 19-a-maplibre-map-from-pmtiles
+    title:
+      en: "A MapLibre map from PMTiles"
+      id: "Peta MapLibre dari PMTiles"
+    summary:
+      en: "One file of tiles, read by hand and in the browser, with colours, a filter, popups, and new numbers on old tiles"
+      id: "Satu file berisi tile, dibaca secara manual dan di peramban, dengan warna, filter, popup, dan angka baru pada tile lama"
+
+  - slug: 20-rasters-terrain-and-publishing
+    title:
+      en: "Rasters, terrain and publishing"
+      id: "Raster, relief, dan penerbitan"
+    summary:
+      en: "Heights stored as colours, land cover from a COG, and a map that GitHub Actions builds, checks and publishes"
+      id: "Ketinggian yang disimpan sebagai warna, tutupan lahan dari COG, dan peta yang dibangun, diperiksa, serta diterbitkan oleh GitHub Actions"

@@ -2,8 +2,8 @@
 # Pages > Source must be "GitHub Actions".
 #
 # The chapters are executed notebooks and _quarto.yml disables execution, so the build needs Quarto and
-# Python with pyyaml only, not the chapters' own software or data. Pull requests are built and checked
-# but not published.
+# Python with pyyaml only, not the chapters' own software or data. The live map is the exception: its own
+# steps install demo/requirements.txt and build it. Pull requests are built and checked but not published.
 name: Publish site
 
 on:
@@ -37,6 +37,12 @@ jobs:
         run: python tools/translations.py
       - name: Prepare, check sizes, render, check the site
         run: python tools/site.py render
+      # The live map of Chapters 19 and 20: built from sample-data/ and public COGs, into the finished site.
+      - run: pip install -r demo/requirements.txt
+      - name: Build the live map
+        run: python demo/build.py _site/demo
+      - name: Check the live map
+        run: python demo/check.py _site/demo
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

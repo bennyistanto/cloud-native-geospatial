@@ -1,0 +1,217 @@
+# Bab 10, edisi Bahasa Indonesia. Build: python tools/i18n.py build 10
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch10.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 10
+source: en/10-chunks-and-shards.ipynb
+code:
+  "QUESTIONS = {\"map\": (slice(331, 332), slice(0, 64), slice(0, 192)),                          # all of Java, 28 November 2017": "QUESTIONS = {\"map\": (slice(331, 332), slice(0, 64), slice(0, 192)),                          # seluruh Jawa, 28 November 2017"
+  "             \"series\": (slice(0, 1461), slice(row, row + 1), slice(column, column + 1)),     # one place, four years": "             \"series\": (slice(0, 1461), slice(row, row + 1), slice(column, column + 1)),     # satu tempat, empat tahun"
+  "             \"month\": (slice(304, 334), slice(row - 7, row + 7), slice(column - 8, column + 9))}   # the province, November 2017": "             \"month\": (slice(304, 334), slice(row - 7, row + 7), slice(column - 8, column + 9))}   # provinsi, November 2017"
+  "    \"\"\"Write an array and return its folder, the number of files with data, and their megabytes.\"\"\"": "    \"\"\"Tulis sebuah array, lalu kembalikan foldernya, jumlah file berisi data, dan megabyte-nya.\"\"\""
+  "    \"\"\"Requests, kilobytes and seconds for a question over the network.\"\"\"": "    \"\"\"Permintaan, kilobyte, dan detik untuk sebuah pertanyaan lewat jaringan.\"\"\""
+  "#| fig-alt: \"Scatter plot with logarithmic axes. Each layout is a point: kilobytes for a map against kilobytes for a time series. Chunks of one day are cheap for the map and expensive for the series, chunks of all days are the opposite, and the balanced layouts lie between them and closer to the lower left corner.\"": "#| fig-alt: \"Diagram pencar dengan sumbu logaritmik. Setiap tata letak adalah satu titik: kilobyte untuk peta terhadap kilobyte untuk deret waktu. Chunk satu hari murah untuk peta dan mahal untuk deret waktu, chunk semua hari sebaliknya, dan tata letak yang seimbang terletak di antaranya, lebih dekat ke sudut kiri bawah.\""
+  "    \"\"\"Change one day and add up the files that were written again.\"\"\"": "    \"\"\"Ubah satu hari dan jumlahkan file yang ditulis ulang.\"\"\""
+  "    \"\"\"Keep the first `keep` binary digits after the leading one, rounded to nearest.\"\"\"": "    \"\"\"Pertahankan `keep` digit biner pertama setelah angka satu terdepan, dibulatkan ke yang terdekat.\"\"\""
+  "    \"\"\"Fill new chunks one after the other, each from the old store.\"\"\"": "    \"\"\"Isi chunk baru satu per satu, masing-masing dari store lama.\"\"\""
+  "    \"\"\"Read a strip of the map for all days, then write its new chunks.\"\"\"": "    \"\"\"Baca satu jalur peta untuk semua hari, lalu tulis chunk barunya.\"\"\""
+  "    \"\"\"Two writers fill 50 values each of the same array. Returns how many values are lost.\"\"\"": "    \"\"\"Dua penulis masing-masing mengisi 50 nilai dari array yang sama. Mengembalikan jumlah nilai yang hilang.\"\"\""
+cells:
+  - n: 0
+    en: "75302f1f0ad6"
+    id: |-
+      ---
+      title: "Bab 10: Chunk dan shard"
+      glance:
+        build: "curah hujan yang sama dalam enam tata letak, dengan biaya tiga pertanyaan untuk masing-masing, dan fungsi yang memperkirakannya"
+        needs: "sample-data/rain-java.zarr dari repositori; tanpa koneksi internet"
+        time: "dua sampai tiga menit saat diuji (Windows 11)"
+        level: "Python dan NumPy; Bab 9"
+      ---
+  - n: 1
+    en: "403bc6552d23"
+    id: |-
+      # Bab 10: Chunk dan shard
+
+      Bab 9 menunjukkan store yang menjawab satu pertanyaan dengan satu permintaan dan pertanyaan lain dengan 8.760
+      permintaan. Seseorang telah memilih tata letak itu. Bab ini membuat pilihannya sendiri: bentuk chunk, apakah chunk
+      dikemas dalam shard, cara mengompresinya, dan cara mengubah tata letak data yang sudah ada.
+  - n: 2
+    en: "2f046b526668"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - memperkirakan biaya sebuah tata letak untuk suatu pertanyaan, tanpa menulisnya;
+      - memilih chunk untuk peta, untuk deret waktu, atau untuk keduanya;
+      - memakai shard agar chunk kecil dan filenya sedikit, dan menyatakan biayanya saat menulis;
+      - menghilangkan digit yang tidak bermakna, dan memeriksa apa yang berubah karenanya;
+      - mengubah tata letak tanpa membaca semuanya ratusan kali;
+      - menghindari kehilangan data ketika beberapa program menulis sekaligus.
+  - n: 3
+    en: "279dbbba9571"
+    id: |-
+      ## 1. Data dan tiga pertanyaan
+
+      Kita memuat curah hujan harian empat tahun untuk Jawa (ledger L32) ke memori. Bentuknya balok berisi 1.461 hari kali 64
+      kali 192 piksel.
+  - n: 5
+    en: "7682d32defce"
+    id: |-
+      Store ditulis ke folder sementara dan bukan ke dalam proyek. Zarr menulis banyak file kecil, dan folder yang
+      disinkronkan dengan layanan cloud harus mengunggah setiap file itu. Layanan tersebut juga dapat mengunci sebuah file
+      ketika program masih memerlukannya. Hal itu terjadi saat bab ini disiapkan.
+
+      ## 2. Perkirakan, lalu ukur
+
+      Pembaca harus mengambil setiap chunk yang disentuh pertanyaan, dan selalu chunk utuh. Jadi jumlah permintaan hanyalah
+      hitungan, dan jumlah byte mengikuti dari ukuran rata-rata sebuah chunk.
+
+      ![Kubus yang sama dipotong dengan tiga cara, dan dua pertanyaan. Chunk oranye harus diambil. Jumlahnya milik gambar ini.](../assets/illustrations/10-chunk-shapes.id.svg){fig-alt="Enam kubus. Peta satu hari memerlukan 1, 16, atau 36 chunk, dan deret panjang di satu tempat memerlukan 12, 4, atau 1, tergantung potongannya."}
+  - n: 8
+    en: "11cf12beb9cf"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Perkiraannya berlaku untuk setiap pertanyaan. Bila sebuah tata letak mengirim lebih sedikit
+      permintaan daripada yang diperkirakan, selisihnya adalah chunk laut lepas, yang tidak pernah ditulis: server menjawab
+      "tidak ditemukan", dan penghitung kita tidak memasukkannya.
+
+      Tata letak pertama dan terakhir sempurna untuk satu pertanyaan dan buruk untuk yang lain. Setiap permintaan menunggu 50
+      milidetik di sini, dan zarr mengirim beberapa sekaligus, sehingga seribu permintaan memakan beberapa detik dan bukan satu
+      menit.
+  - n: 10
+    en: "86da08ea6111"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Makin ke kiri bawah makin baik. Bergerak di sepanjang garis dari satu sudut ke sudut lain
+      hanya menukar satu pertanyaan dengan pertanyaan lain. Chunk yang lebih kecil menggeser titik ke bawah dan ke kiri, karena
+      lebih sedikit data yang diambil tanpa diperlukan, tetapi memerlukan lebih banyak permintaan dan lebih banyak file. Itulah
+      masalah yang diselesaikan shard.
+
+      ## 3. Shard
+
+      Shard adalah satu file dengan banyak chunk dan sebuah indeks. Kita mempertahankan chunk kecil yang seimbang dan
+      mengemasnya.
+  - n: 12
+    en: "d1151e1b3f17"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Ribuan file menjadi segelintir, dan jumlah permintaannya turun. Namun lihat kilobyte-nya:
+      untuk deret waktu, angkanya naik dua belas kali lipat. Indeks hanya menjelaskan sebagian kecil, yaitu 71 kB. Sisanya
+      adalah keputusan pustaka. zarr menggabungkan chunk dalam sebuah shard menjadi satu permintaan bila celah di antaranya di
+      bawah batas tertentu, 1 MiB kecuali Anda mengubahnya (ledger L34), dan membuang byte di dalam celah itu. Kita mengubah
+      batasnya.
+  - n: 14
+    en: "53f364f066b8"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Bila tidak ada celah yang diizinkan, shard memerlukan byte sebanyak file-file terpisah
+      ditambah indeksnya. Chunk yang bersentuhan tetap digabungkan, dan karena itulah deret waktu memerlukan lebih sedikit
+      permintaan. Celah yang lebih besar mengurangi permintaan dengan imbalan byte yang lebih banyak. Batas terbaik adalah
+      jumlah byte yang dapat dikirim jalur Anda selama jeda satu permintaan, seperti di Bab 5: dengan 200 ms dan 19 MB per
+      detik, jumlahnya sekitar 4 MB, sehingga nilai bawaannya cocok untuk penyimpanan yang jauh. Pada jalur yang lambat atau
+      berbayar menurut volume, turunkan batas itu.
+
+      Shard memiliki biaya lain, dan penulis file yang menanggungnya.
+  - n: 16
+    en: "3653f3be608e"
+    id: |-
+      **Lihat dulu sebelum lanjut.** File di penyimpanan cloud tidak dapat diubah di bagian tengahnya, sehingga mengubah satu
+      angka berarti menulis ulang seluruh shard-nya. Aturannya: **chunk adalah satuan membaca, dan shard adalah satuan
+      menulis.** Pilih chunk menurut pertanyaannya, dan shard menurut cara data berdatangan.
+
+      ## 4. Kompresi
+
+      Dua pengaturan paling berpengaruh: shuffle, yang dibatalkan secara manual di Bab 9, dan jumlah digit. Pertama, codec-nya.
+  - n: 18
+    en: "8f704b3efa92"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Tanpa codec pun array ini sudah lebih kecil daripada ukurannya di memori yang 72 MB, karena
+      chunk laut lepas sama sekali tidak ditulis. Zstandard memerlukan ruang sepertiga lebih sedikit daripada LZ4, dan shuffle
+      menghemat 13% lagi. Shuffle per bit lebih buruk di sini, dan tingkat yang lebih tinggi memerlukan waktu menulis empat kali
+      lebih lama dengan hasil yang kecil. Pada data lain urutannya dapat berubah, jadi ukurlah pada data Anda sendiri.
+      Selebihnya bergantung pada digitnya.
+
+      ## 5. Digit yang tidak bermakna
+
+      Angka desimal 4 byte memuat sekitar 7 digit. Tidak ada yang mengetahui curah hujan seteliti itu, dan digit acak tidak dapat
+      dikompresi. Kita dapat mengubah digit-digit biner terakhir menjadi nol. Angkanya tetap angka desimal biasa, dan setiap
+      program dapat membacanya, tetapi codec menemukan deretan nol yang panjang. Cara ini disebut pembulatan bit (*bit
+      rounding*).
+
+      Pertama, berapa digit yang sebenarnya dipakai data ini? Kita melihat seberapa sering masing-masing dari 23 digit biner
+      bernilai 1.
+  - n: 20
+    en: "11d237e36de2"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Digit-digit terakhir tidak pernah bernilai 1. Data ini sudah dibulatkan sebelum sampai ke
+      kita: skrip yang membuat contoh ini mempertahankan langkah sebesar 1/64 mm, dan mencantumkannya dalam metadata. Uji kecil
+      ini menemukan pembulatan semacam itu pada dataset apa pun, juga bila tidak ada yang menyebutkannya.
+
+      Sekarang kita membulatkan lebih jauh, dan hanya mempertahankan beberapa digit biner pertama. Kita memeriksa tiga hasil
+      yang akan dipakai orang.
+  - n: 22
+    en: "bd562c8af59b"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Rata-ratanya hampir tidak bergeser, bahkan dengan digit yang sangat sedikit, karena
+      galatnya saling meniadakan. Jumlah piksel dan hari dengan 50 mm atau lebih memang bergeser, karena pembulatan mendorong
+      nilai yang dekat dengan batas itu melewatinya. Rata-rata adalah uji yang buruk untuk pembulatan. Ujilah dengan hasil paling
+      peka yang akan dihitung orang, seperti kemiringan di Bab 7.
+
+      ## 6. Mengubah tata letak
+
+      Datanya ada dalam chunk satu hari, dan Anda memerlukan deret waktu. Untuk menulis satu chunk baru, program harus membuka
+      setiap chunk lama. Bila sesudahnya semua itu dilupakan, langkah yang sama diulang untuk chunk berikutnya. Kita mengukur
+      waktu 3 dari 24 chunk baru dan memperkirakan sisanya.
+  - n: 24
+    en: "563c240603d4"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Datanya sama, dan memorilah yang menentukan waktunya. Baca sebanyak yang muat, dan tulis
+      chunk utuh pada store yang baru. Untuk data yang jauh lebih besar daripada memori, lakukan dalam dua langkah dengan
+      sebuah store berisi chunk perantara di antaranya.
+
+      ## 7. Sebuah jebakan: dua penulis, satu chunk
+
+      Beberapa program dapat menulis ke satu store pada waktu yang sama, dan itu salah satu alasan memakai Zarr. Ada satu
+      syarat. Kita membiarkan dua thread menulis dua bagian sebuah array, tanpa tumpang tindih sama sekali.
+
+      ![Bagaimana separuh milik penulis pertama hilang.](../assets/illustrations/10-two-writers.id.svg){fig-alt="Penulis A dan B sama-sama membaca chunk yang kosong, masing-masing mengisi separuhnya, dan masing-masing menulis seluruh chunk. B menulis terakhir, jadi separuh milik A kosong lagi."}
+  - n: 26
+    en: "2e128329f81c"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Untuk menulis setengah chunk, program membacanya, mengubah bagiannya, lalu menulis kembali
+      semuanya. Dua program melakukannya pada waktu yang sama, dan yang terakhir menimpa yang lain. Tidak ada galat, dan nilai
+      yang hilang terbaca sebagai nilai pengisi. Baris ketiga menunjukkan hal yang sama untuk shard, meskipun setiap penulis
+      memiliki chunk sendiri: shard adalah satuan menulis.
+
+      Jadi berikan shard utuh kepada setiap penulis. xarray memeriksanya untuk Anda saat menulis secara paralel, kecuali Anda
+      mematikan `safe_chunks` (ledger L35).
+
+      ## Apa yang dipilih
+
+      | Keputusan | Aturan |
+      |---|---|
+      | Bentuk chunk | Ikuti pertanyaannya. Bila tidak ada yang diutamakan, buat agar peta dan deret waktu menyentuh jumlah chunk yang kurang lebih sama |
+      | Ukuran chunk | Cukup kecil agar sedikit yang terbuang, cukup besar agar sebuah permintaan sepadan dengan jedanya; dengan angka dari Bab 5, itu berarti beberapa megabyte lewat internet |
+      | Shard | Bila tanpanya ada ribuan file. Satu shard adalah apa yang ditulis satu penulis sekaligus |
+      | Codec | Blosc dengan Zstandard dan shuffle, lalu bandingkan pada data Anda |
+      | Digit | Pertahankan yang diperlukan hasil paling peka, dan cantumkan dalam metadata |
+      | Dua pertanyaan yang sangat berbeda | Simpan dua salinan dengan dua tata letak. Penyimpanan sering lebih murah daripada menunggu |
+
+      Contoh kita kecil, sehingga chunk-nya jauh lebih kecil daripada yang seharusnya pada store sungguhan.
+  - n: 27
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 29
+    en: "2bc29d70bc66"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | `ValueError` tentang shard dan chunk | Shard harus memuat jumlah chunk yang bulat di setiap dimensi | Bulatkan shard ke atas: 1.472 hari dan bukan 1.461, untuk chunk berukuran 32 |
+      | Penulisan lambat dan diska sibuk | Ribuan file kecil | Pakai shard |
+      | `PermissionError` di Windows | Program lain, sering kali layanan sinkronisasi, sedang memegang file itu | Tulis ke folder di luar jangkauannya |
+      | Store lebih besar daripada file netCDF asalnya | Tanpa shuffle, atau chunk begitu kecil sehingga tidak ada yang berulang | Bandingkan codec seperti di bagian 4, dan pakai chunk yang lebih besar |
+  - n: 30
+    en: "3ab2b8c99d95"
+    id: |-
+      ## Berikutnya
+
+      [Bab 11](11-zarr-that-grows.ipynb) menambahkan waktu: hari-hari baru setiap bulan, salinan dengan detail yang lebih
+      rendah, dan file netCDF yang menjadi Zarr store tanpa disalin.

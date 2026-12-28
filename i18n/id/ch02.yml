@@ -1,0 +1,147 @@
+# Bab 2, edisi Bahasa Indonesia. Build: python tools/i18n.py build 2
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch02.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 2
+source: en/02-setting-up.ipynb
+code:
+  "con.sql(\"SET enable_progress_bar = false\")      # keep the notebook output short": "con.sql(\"SET enable_progress_bar = false\")      # agar keluaran notebook tetap singkat"
+  "# The repository root, whether the notebook runs from en/, id/ or the root itself": "# Folder utama repositori, entah notebook berjalan dari en/, id/, atau folder utama itu sendiri"
+cells:
+  - n: 0
+    en: "e4e1e53294a8"
+    id: |-
+      ---
+      title: "Bab 2: Persiapan"
+      glance:
+        build: "lingkungan yang sudah diperiksa: paket Python, DuckDB dengan dua ekstensi, dan pengaturan GDAL untuk file jarak jauh"
+        needs: "conda, mamba, atau micromamba, dan koneksi internet"
+        time: "kurang dari satu menit saat diuji (Windows 11), setelah lingkungannya dibuat"
+        level: "Python dasar"
+      ---
+  - n: 1
+    en: "25a0eaed42cb"
+    id: |-
+      # Bab 2: Persiapan
+
+      Bab ini membuat lingkungan, memeriksanya, dan menyiapkan dua alat yang membaca file jarak jauh di bab-bab selanjutnya:
+      DuckDB untuk tabel dan GDAL untuk raster. Masing-masing memerlukan satu atau dua pengaturan yang mudah terlewat.
+  - n: 2
+    en: "31f2d0b684d0"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - membuat lingkungan dan memeriksa bahwa setiap paket dapat dimuat;
+      - memasang dan memuat ekstensi spatial dan httpfs DuckDB;
+      - mengatur urutan sumbu yang diperlukan DuckDB untuk luas dan jarak;
+      - memilih pengaturan GDAL yang menghindari permintaan yang tidak perlu, dan mengukur selisihnya.
+  - n: 3
+    en: "f4cf01a42223"
+    id: |-
+      **Sebelum menjalankan** bab ini, buat lingkungan dari file di repositori, lalu buka notebook ini dengan kernelnya:
+
+      ```bash
+      conda env create -f environment.yml
+      conda activate cloud-native-geospatial
+      ```
+
+      ## 1. Memeriksa paket
+
+      Sel ini menampilkan versi setiap paket dan berhenti dengan pesan yang jelas bila ada yang belum terpasang.
+  - n: 5
+    en: "e77340127c0d"
+    id: |-
+      Bab-bab selanjutnya memerlukan DuckDB 2.0 atau yang lebih baru. Contoh yang ditulis untuk DuckDB 1.x mungkin berperilaku
+      lain, seperti yang ditunjukkan bagian 3.
+
+      ## 2. DuckDB dan ekstensinya
+
+      DuckDB adalah basis data yang berjalan di dalam proses Python: tidak ada server yang harus dihidupkan. Koneksi tanpa nama
+      file menyimpan tabelnya di memori.
+
+      ![Perangkat dalam tutorial ini. DuckDB membaca tabel dan GDAL membaca raster, dari web atau dari diska.](../assets/illustrations/02-tools.id.svg){fig-alt="Diagram. Notebook memakai DuckDB untuk tabel dan GDAL dengan rasterio untuk raster. Keduanya membaca sebagian file di server web, dan file di diska lokal."}
+
+      Dua ekstensi dipakai di sini. `spatial` menambahkan fungsi untuk geometri, dan `httpfs` membaca file lewat HTTP dan dari
+      S3. `INSTALL` mengunduh ekstensi satu kali, dan `LOAD` mengaktifkannya di setiap koneksi baru (ledger L3).
+  - n: 7
+    en: "6747ff612137"
+    id: |-
+      Sekarang kueri pertama pada file jarak jauh. Overture Maps menerbitkan wilayah negara, provinsi, dan pembagian yang lebih
+      kecil sebagai GeoParquet di S3. Kueri ini membacanya langsung di tempat, tanpa akun, dan menghitung wilayah daratan
+      yang ditandai sebagai `region` (provinsi) di Indonesia.
+  - n: 9
+    en: "5842e69be136"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Tabel dengan satu baris berarti bahwa kedua ekstensi berfungsi dan bucket itu menjawab.
+      Hitungannya berasal dari sumber Overture sendiri (ledger L8), sehingga dapat berbeda dari daftar resmi.
+
+      ## 3. Urutan sumbu di DuckDB
+
+      Sebagian data menyimpan titik sebagai bujur lalu lintang, dan sebagian lagi sebagai lintang lalu bujur. Fungsi DuckDB
+      yang mengukur pada elipsoid perlu tahu yang mana, dan di versi 2.0 fungsi itu berhenti sampai Anda menyatakannya. Sel
+      berikut menanyakan luas sebuah persegi kecil di dekat Yogyakarta, dengan sisi 0,01 derajat.
+  - n: 11
+    en: "53b47ed4a012"
+    id: |-
+      GeoParquet selalu menyimpan bujur (x) sebelum lintang (y) (ledger L16), jadi jawaban untuk tutorial ini adalah `true`.
+      Pengaturan ini berlaku per koneksi, sehingga setiap bab mengaturnya setelah membuka koneksi.
+
+      ![Pusat Kota Yogyakarta, dengan urutan kedua angka yang benar dan yang salah.](../assets/illustrations/02-axis-order.id.svg){fig-alt="Peta dunia. Dibaca sebagai bujur dan lintang, titiknya berada di Jawa. Dibaca terbalik, titiknya berada di atas tepi peta, di 110 derajat lintang utara."}
+  - n: 13
+    en: "49ba52879a15"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Di dekat khatulistiwa, 0,01 derajat sedikit lebih dari 1,1 km, sehingga luas sekitar 1,2
+      km² sudah benar. Angka yang jauh berbeda berarti sumbunya tertukar.
+
+      ## 4. Pengaturan GDAL untuk file jarak jauh
+
+      Saat membuka sebuah file, GDAL juga mencari file pendamping di sampingnya, misalnya world file atau statistik yang
+      tersimpan. Di diska lokal hal itu tidak berbiaya. Lewat HTTP, setiap tebakan adalah satu permintaan. Dua pengaturan
+      menghentikan tebakan itu (ledger L15):
+
+      - `GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR` meminta GDAL menganggap folder itu hanya berisi file ini;
+      - `CPL_VSIL_CURL_ALLOWED_EXTENSIONS=.tif` menyatakan bahwa di server hanya ada file yang berakhiran `.tif`.
+
+      Sel ini meminta keterangan tentang tile ketinggian dari Bab 1 dengan setiap kombinasi, dan menghitung permintaannya.
+      Permintaan `HEAD` menanyakan apakah sebuah file ada, dan permintaan `GET` mengambil byte.
+  - n: 15
+    en: "bc87bb254f26"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Bandingkan jumlah permintaan `HEAD` pada pengaturan bawaan dengan jumlahnya saat kedua
+      pengaturan dipakai. Hasilnya adalah keterangan yang sama tentang file yang sama. Waktu dalam detik bergantung pada jarak
+      Anda dari server, jadi nilai Anda akan berbeda.
+
+      Jangan pakai kedua pengaturan ini bila file pendamping diperlukan, misalnya world file `.tfw` yang memuat posisi sebuah
+      citra.
+
+      rasterio memakai GDAL, sehingga pengaturan yang sama berlaku di sana, lewat `rasterio.Env`:
+  - n: 17
+    en: "b3b930e4a94b"
+    id: |-
+      ## 5. Tempat bab-bab menyimpan filenya
+
+      Setiap bab menulis hasilnya ke folder bernama `data/` di folder utama repositori. Git mengabaikan folder itu, sehingga
+      isinya tidak diterbitkan. `sample-data/` memuat data masukan kecil yang disertakan dalam tutorial.
+  - n: 19
+    en: "99d1c778eb83"
+    id: |-
+      ## Titik periksa
+
+      Sel di bawah berhenti dengan galat bila persiapannya tidak sesuai dengan yang diharapkan bab-bab berikutnya.
+  - n: 21
+    en: "d02dc06df4c6"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | `Missing: ...` di bagian 1 | Notebook berjalan di kernel lain | Pilih kernel dari lingkungan tutorial ini |
+      | `INSTALL` gagal | Tidak ada koneksi, atau proxy memblokir server ekstensi DuckDB | Izinkan `extensions.duckdb.org`, lalu jalankan sel itu lagi |
+      | `sensitive to the coordinate axis order` | Koneksi baru tanpa pengaturan itu | Jalankan `SET geometry_always_xy = true` pada koneksi tersebut |
+      | `deltalake` menghentikan pemasangan di Windows | Beberapa versi paket itu memuat tautan simbolis, yang diblokir Windows | Pakai versi yang ditetapkan di `environment.yml` |
+  - n: 22
+    en: "11a93b713567"
+    id: |-
+      ## Berikutnya
+
+      [Bab 3](03-inside-geoparquet.ipynb) mengubah batas desa DI Yogyakarta dari Shapefile menjadi GeoParquet, dan melihat apa
+      isi file yang baru itu.

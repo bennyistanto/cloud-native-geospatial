@@ -1,0 +1,247 @@
+# Bab 20, edisi Bahasa Indonesia. Build: python tools/i18n.py build 20
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch20.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 20
+source: en/20-rasters-terrain-and-publishing.ipynb
+code:
+  "shrunk_picture = decode(np.round(half(picture.astype(\"float64\"))))        # shrink the colours, then decode": "shrunk_picture = decode(np.round(half(picture.astype(\"float64\"))))        # perkecil warnanya, lalu dekode"
+  "shrunk_heights = decode(encode(half(top)))                                # shrink the heights, then encode": "shrunk_heights = decode(encode(half(top)))                                # perkecil ketinggiannya, lalu enkode"
+  "#| fig-alt: \"Two shaded reliefs of Merapi side by side. Left, heights averaged and then encoded: a smooth volcano with valleys. Right, colours averaged: the same volcano crossed by thin black and white rings at regular heights, where the errors lie.\"": "#| fig-alt: \"Dua relief berbayang Merapi berdampingan. Kiri, ketinggian dirata-ratakan lalu dienkode: gunung api yang halus dengan lembah-lembahnya. Kanan, warna dirata-ratakan: gunung yang sama dilintasi cincin-cincin tipis hitam dan putih pada ketinggian yang teratur, tempat galatnya berada.\""
+  "    return (-gx * -0.5 + gy * 0.5 + 0.7071) / slope                       # light from the north-west, 45 degrees high": "    return (-gx * -0.5 + gy * 0.5 + 0.7071) / slope                       # cahaya dari barat laut, setinggi 45 derajat"
+  "    flat = shade(top, ground)[np.abs(top - 300) < 150]                      # the lower, gentle slopes": "    flat = shade(top, ground)[np.abs(top - 300) < 150]                      # lereng bawah yang landai"
+  "    \"\"\"Reasons not to publish this folder.\"\"\"": "    \"\"\"Alasan untuk tidak menerbitkan folder ini.\"\"\""
+  "FIRST_VIEW = {\"page and map library\": 2.22, \"terrain\": 2.48, \"villages\": 0.11, \"other headers\": 0.08}      # MB, measured on 2026-12-27": "FIRST_VIEW = {\"page and map library\": 2.22, \"terrain\": 2.48, \"villages\": 0.11, \"other headers\": 0.08}      # MB, diukur pada 2026-12-27"
+cells:
+  - n: 0
+    en: "a6e5fade0db1"
+    id: |-
+      ---
+      title: "Bab 20: Raster, relief, dan penerbitan"
+      glance:
+        build: "tile relief yang diubah peramban menjadi pegunungan, citra tutupan lahan pada grid peta web, dan situs yang membangun, memeriksa, dan menerbitkan dirinya sendiri"
+        needs: "Bab 7 dan 19 sudah dijalankan, yang menulis data/dem_diy.tif, data/landcover_diy.tif, dan data/map/; akun GitHub untuk menerbitkan"
+        time: "kurang dari satu menit saat diuji (Windows 11); pembangunan lengkap peta daringnya memakan satu sampai dua menit"
+        level: "Python; dasar GitHub untuk bagian terakhir"
+      ---
+  - n: 1
+    en: "002f4cc79ebe"
+    id: |-
+      # Bab 20: Raster, relief, dan penerbitan
+
+      Peta di Bab 19 datar. Bab terakhir ini menambahkan dua raster: tutupan lahan dari sebuah COG, dan ketinggian yang membuat
+      permukaannya menonjol. Setelah itu semuanya diterbitkan. Tidak ada server yang harus disewa dan tidak ada program yang harus
+      dijaga tetap berjalan: GitHub membangun filenya, memeriksanya, dan menyajikannya sebagai situs statis.
+  - n: 2
+    en: "5804e0b7800e"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - menyimpan ketinggian sebagai warna, dan mengetahui apa yang merusaknya;
+      - memilih tingkat zoom dan pembulatan tile relief dari hasil pengukuran;
+      - menyiapkan COG yang dapat digambar peramban, dan menghindari pengukuran luas padanya;
+      - membangun, memeriksa, dan menerbitkan peta dengan GitHub Actions;
+      - memperkirakan berapa pengunjung yang dapat dilayani situs gratis.
+  - n: 3
+    en: "6ee3c0d3a42e"
+    id: |-
+      ## 1. Ketinggian sebagai warna
+
+      Peramban membaca citra, dan sebuah citra memiliki merah, hijau, dan biru dari 0 sampai 255. Encoding terrarium mengemas
+      ketinggian ke dalam ketiganya (ledger L57): `height = red * 256 + green + blue / 256 - 32768`. Jadi merah menghitung langkah
+      sebesar 256 m, hijau menghitung meter, dan biru menghitung pecahan meter.
+
+      ![Satu ketinggian sebagai warna satu piksel.](../assets/illustrations/20-terrarium.id.svg){fig-alt="Ketinggian 2.909,8 m menjadi merah 139, hijau 93, dan biru 205, bersama-sama satu piksel ungu. Rumusnya mengubahnya kembali menjadi ketinggian."}
+  - n: 5
+    en: "33de14ecd8cf"
+    id: |-
+      Kita memerlukan relief yang sesungguhnya untuk diuji: satu blok berisi 4 kali 4 tile pada zoom 12 di sekitar puncak Merapi,
+      pada grid peta web. Lahan di luar batas file kita terpotong, dan itu cukup untuk sebuah pengujian.
+  - n: 7
+    en: "992dc0c249f0"
+    id: |-
+      ## 2. Apa yang merusak ketinggian yang dienkode
+
+      Gambar seperti itu tampak aneh tetapi tidak berbahaya, dan setiap program gambar dapat membukanya. Di situlah bahayanya.
+      Kita melakukan tiga hal yang biasa padanya: menyimpannya sebagai JPEG dengan kualitas tinggi, menyimpannya sebagai PNG, dan
+      memperkecilnya dengan merata-ratakan piksel.
+  - n: 10
+    en: "f8d0272450f2"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Warna-warna itu adalah digit. Pada "1.999" dan "2.000" setiap digitnya berbeda, meskipun
+      kedua angka itu bertetangga; rata-rata digit demi digit tidak ada artinya. Galatnya terletak pada cincin di sekeliling
+      gunung, tempat merah berpindah dari satu langkah ke langkah berikutnya. Ada tiga aturan yang mengikutinya:
+
+      - pakai hanya format lossless: PNG, atau WebP dalam mode lossless-nya;
+      - hitung zoom yang lebih rendah dari ketinggiannya, jangan pernah dari tile yang sudah jadi;
+      - jangan pernah membiarkan pengoptimal gambar umum menyentuh file ini. Banyak alat penerbitan memilikinya.
+
+      ## 3. Seteliti apa, sedalam apa?
+
+      Biru memuat langkah sebesar 1/256 m, jauh lebih halus daripada galat model ketinggian global. Digit-digit terakhir ini adalah
+      derau, dan derau tidak dapat dikompresi. Membulatkan ketinggian lebih dulu membuat tile lebih kecil, sampai batas tertentu:
+      dengan langkah yang kasar, lahan datar berubah menjadi teras.
+  - n: 12
+    en: "cde2fbd588a6"
+    id: |-
+      Peta daringnya membulatkan ke 1/8 m. Berapa tingkat zoom yang diperlukan? Setiap tingkat memiliki sekitar empat kali lebih
+      banyak tile daripada tingkat sebelumnya:
+  - n: 14
+    en: "77e8414d8120"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Zoom 12 sedikit lebih kasar daripada sumbernya yang 30 m, dan zoom 13 sudah lebih halus.
+      Tingkat yang lebih banyak hanya akan menyimpan piksel buatan interpolasi, dengan biaya empat kali lipat. MapLibre
+      memperbesar sendiri tingkat yang paling dalam.
+
+      Satu pelajaran lagi dari pembuatan peta daring ini. Mula-mula kami membuat tile relief hanya untuk provinsi. Dari atas,
+      hasilnya tampak baik. Ketika dimiringkan, ada lubang pada bentang alam di belakang Merapi, karena tampilan miring
+      memperlihatkan lahan yang jauh di luar wilayah kajian. Sekarang zoom 9 sampai 11 mencakup kotak yang lebih luas
+      daripada zoom 12.
+
+      ![Peta daring dengan relief 3D, menghadap ke utara melewati Merapi ke gunung-gunung api di belakangnya. Warna desa menunjukkan ketinggian rata-rata.](../assets/maps/relief.jpg){fig-alt="Tampilan tiga dimensi yang dimiringkan. Desa-desa berwarna biru menanjak dari dataran rendah di latar depan ke kerucut Merapi yang curam, dengan Merbabu yang lebih besar dan pegunungan abu-abu lain di belakangnya."}
+
+      Di halamannya, relief memerlukan satu sumber dan satu panggilan:
+
+      ```js
+      ground: { type: 'raster-dem', url: 'pmtiles://…/terrain.pmtiles', encoding: 'terrarium', tileSize: 256 }
+      map.setTerrain({ source: 'ground', exaggeration: 1.5 });
+      ```
+
+      Bila Anda lupa menuliskan `encoding`, MapLibre menganggap rumusnya lain, yang bernama `mapbox` (ledger L57). Nyatakan bila
+      Anda melebih-lebihkan ketinggian: di sini lereng tampak satu setengah kali lebih curam daripada yang sebenarnya.
+
+      ## 4. Tutupan lahan dari sebuah COG
+
+      Peramban dapat membaca COG secara langsung, dengan plugin yang kami pakai di peta daring, `maplibre-cog-protocol`. Plugin
+      itu tidak memproyeksikan ulang, sehingga filenya harus dalam EPSG:3857 (ledger L58). GDAL membuat file seperti itu dalam
+      satu langkah. Kelas adalah nama, bukan besaran, sehingga kita mengambil piksel terdekat, dan kelas yang paling sering muncul
+      untuk overview-nya (Bab 7).
+  - n: 16
+    en: "bebb40992e16"
+    id: |-
+      ### Jebakannya: luas di peta web
+
+      Grid peta web makin meregangkan Bumi ke arah kutub. Grid itu dibuat untuk dilihat. Apa yang terjadi pada orang yang
+      menghitung piksel lahan terbangun di file yang diterbitkan?
+
+      ![Seberapa besar sebuah area di peta web dibandingkan dengan di elipsoid.](../assets/illustrations/20-stretch.id.svg){fig-alt="Kotak di empat lintang. Luasnya dikalikan 1,01 di khatulistiwa, 1,03 di Yogyakarta, 2,00 di 45 derajat, dan 3,99 di 60 derajat."}
+  - n: 18
+    en: "a7f71a089007"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Di Yogyakarta galatnya cukup kecil untuk tidak disadari, dan itu lebih buruk daripada galat
+      yang besar. Terbitkan COG dalam koordinat aslinya untuk analisis, dan salinannya dalam EPSG:3857 hanya untuk peta.
+
+      Di halamannya, sebuah fungsi memberi setiap kelas warnanya. Fungsi itu dipanggil untuk setiap piksel di peramban pengunjung,
+      sehingga warna baru tidak memerlukan file baru:
+
+      ```js
+      maplibregl.addProtocol('cog', MaplibreCOGProtocol.cogProtocol);
+      MaplibreCOGProtocol.setColorFunction(cog, (pixel, colour) => {
+        const c = rgb[pixel[0]];
+        colour.set(c ? [...c, 255] : [0, 0, 0, 0]);
+      });
+      ```
+
+      ![Tutupan lahan pada 2021 di Yogyakarta dan sekitarnya, digambar dari satu COG oleh peramban.](../assets/maps/landcover.jpg){fig-alt="Peta web tutupan lahan di sekitar Yogyakarta. Kota tampak sebagai area merah berupa lahan terbangun, dengan lahan pertanian ungu dan pepohonan hijau di sekelilingnya, batas dan nama desa berwarna putih, serta legenda di panel."}
+
+      Batas wilayah: Badan Informasi Geospasial (BIG), untuk penggunaan nonkomersial. Tutupan lahan: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium, CC BY 4.0. Ketinggian: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved (ledger L11).
+
+      ## 5. Satu perintah membangun semuanya
+
+      `demo/build.py` mengulang langkah-langkah bagian ini untuk peta daring. Skrip itu membaca desa dan bangunan dari folder
+      `sample-data`, serta ketinggian dan tutupan lahan dari COG publik, yang hanya diambil bagiannya untuk Yogyakarta. Hasilnya
+      adalah folder berisi file-file biasa:
+
+      ```
+      python demo/build.py data/demo
+      python demo/check.py data/demo
+      python tools/range_server.py data/demo 8000
+      ```
+
+      Pembangunan yang selesai tanpa galat tetap bisa salah. Jadi `demo/check.py` membuka hasilnya seperti yang dilakukan
+      pengunjung, dan menghentikan penerbitan bila ada yang tidak benar. Kita menjalankan gagasan terpentingnya pada peta kecil
+      dari Bab 19:
+  - n: 20
+    en: "375acaf2a448"
+    id: |-
+      **Lihat dulu sebelum lanjut.** File yang rusak itu adalah file PMTiles yang valid, dan halamannya akan terbuka tanpa pesan
+      apa pun. Hanya pemeriksaan yang mengetahui apa yang seharusnya ada yang menemukan lubangnya.
+
+      ## 6. GitHub Actions
+
+      *Workflow* adalah daftar langkah yang dijalankan GitHub di komputernya sendiri. Workflow kami dimulai setiap kali cabang
+      `main` berubah. Workflow itu merender tutorial, membangun peta daring ke folder yang sama, memeriksa keduanya, lalu
+      menerbitkannya. Inilah langkah-langkah untuk petanya, dari file di repositori ini:
+  - n: 22
+    en: "91b0f99dec7f"
+    id: |-
+      Bila satu langkah gagal, langkah-langkah sesudahnya tidak dijalankan, dan situs lama tetap tersedia. Karena itulah
+      pemeriksaan dilakukan sebelum penerbitan.
+
+      ![Ketiga langkah workflow.](../assets/illustrations/20-pipeline.id.svg){fig-alt="Bangun, periksa, dan terbitkan berurutan. Bila pemeriksaan gagal, eksekusinya berhenti dan peta lama tetap daring."}
+
+      Untuk memakainya bagi peta Anda sendiri:
+
+      1. Simpan filenya di repositori publik di GitHub.
+      2. Di pengaturannya, pada Pages, pilih "GitHub Actions" sebagai sumbernya.
+      3. Lakukan push untuk sebuah perubahan, dan amati prosesnya di tab "Actions".
+
+      ### Apa yang rusak ketika tidak ada yang mengerjakannya
+
+      Peta ini bergantung pada hal-hal yang dapat diubah pihak lain: pustaka, model ketinggian, tutupan lahan. Kami melindunginya
+      dengan dua cara.
+
+      - **Versi tetap dengan checksum.** Pembangunan berhenti bila sebuah pustaka tidak sama byte demi byte dengan file yang kami
+        uji.
+      - **Latihan mingguan.** Workflow `check-sources.yml` membangun dan memeriksa peta setiap Senin tanpa menerbitkannya, dan
+        membuka issue bila gagal.
+
+      Ada satu kelemahan. Di repositori publik, GitHub mematikan workflow terjadwal setelah 60 hari tanpa kegiatan (ledger L51).
+      Latihan yang tidak memberi kabar mungkin sudah mati, jadi lihatlah tanggal terakhirnya dari waktu ke waktu.
+
+      ## 7. Berapa pengunjung?
+
+      GitHub Pages mengizinkan situs sebesar 1 GB, dan meminta agar lalu lintasnya tetap di bawah 100 GB per bulan (ledger L1).
+      Kami mengukur tampilan awal peta daring di jendela peramban berukuran 1.200 kali 760 piksel (ledger L59).
+  - n: 24
+    en: "96a54549b211"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Ini perkiraan yang hati-hati: server biasanya mengompresi pustakanya, dan kunjungan kedua
+      menemukannya di memori peramban. Relief berbayang adalah bagian terbesar dari datanya. Bila Anda memerlukan lebih banyak
+      pengunjung, mulailah dari sana: dengan lebih sedikit piksel per tile di layar, atau dengan relief yang mula-mula dimatikan.
+
+      ## 8. Kapan sebaiknya tidak melakukannya
+
+      - **Data pribadi.** Situs publik bersifat publik, begitu pula setiap file di dalamnya, termasuk yang tidak ditautkan dari
+        halaman mana pun.
+      - **Data yang berubah lebih sering daripada kemampuan Anda membangun,** atau yang bergantung pada siapa yang bertanya. Untuk
+        itu Anda memerlukan program di sebuah server.
+      - **File yang sangat besar.** Biarkan di tempatnya, di object storage, dan biarkan halamannya membaca dari sana. Periksa
+        dulu apakah penyimpanan itu mengizinkan rentang dan halaman lain (Bab 18 dan 19).
+  - n: 25
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 27
+    en: "70317cefc63e"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | Ada lonjakan tajam atau dinding pada relief | Tile-nya disimpan dengan kompresi lossy, atau diperkecil sebagai gambar | Buat lagi dari ketinggiannya |
+      | Relief salah total di mana-mana | Encoding-nya tidak ditulis di halaman | `encoding: 'terrarium'` |
+      | Tutupan lahan berada di tempat yang salah, atau kosong | COG-nya tidak dalam EPSG:3857 | `TILING_SCHEME="GoogleMapsCompatible"` |
+      | Workflow gagal di "deploy" | Pages belum diatur ke GitHub Actions | Pengaturan repositori, Pages, Source |
+      | Peta baru tidak muncul | Peramban menampilkan yang lama | Muat ulang tanpa cache; lihat waktu pembangunannya di `built.txt` |
+  - n: 28
+    en: "8a37e2a8afe2"
+    id: |-
+      ## Akhir tutorial, dan apa yang Anda miliki
+
+      Anda memulai dengan satu file jarak jauh dan pertanyaan tentang bagaimana program dapat membaca sebagian darinya. Sekarang
+      Anda dapat mengatur tata letak GeoParquet, COG, dan Zarr sesuai pertanyaan yang diajukan orang, mengajukan pertanyaan itu
+      dengan DuckDB, mendeskripsikan filenya dalam katalog, dan menerbitkan peta yang tidak memerlukan server.
+      [Peta daringnya](https://osgeo.id/cloud-native-geospatial/demo/) dibangun dari file yang sama dan langkah yang sama.
+
+      Langkah berikutnya yang baik adalah provinsi Anda sendiri. Ubah kotak, desa, dan nama-namanya di `demo/build.py`, dan
+      biarkan pemeriksaannya memberi tahu apa yang Anda lupakan.

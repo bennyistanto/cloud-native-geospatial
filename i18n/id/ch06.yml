@@ -1,0 +1,192 @@
+# Bab 6, edisi Bahasa Indonesia. Build: python tools/i18n.py build 6
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch06.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 6
+source: en/06-inside-a-cog.ipynb
+code:
+  "    \"\"\"Bytes first to last, both included. `fetched` remembers the sizes.\"\"\"": "    \"\"\"Byte dari first sampai last, keduanya termasuk. `fetched` mencatat ukurannya.\"\"\""
+  "    \"\"\"All directories of a classic, little-endian TIFF, as dictionaries. IndexError if the header is cut off.\"\"\"": "    \"\"\"Semua direktori sebuah TIFF klasik little-endian, sebagai dictionary. IndexError bila header terpotong.\"\"\""
+  "#| fig-alt: \"A horizontal strip that shows the file from its first to its last byte. The header is a hairline at the start, then come the smallest overview, the two larger overviews, and the full image, which takes most of the length and is divided into 16 blocks.\"": "#| fig-alt: \"Pita mendatar yang menunjukkan file dari byte pertama sampai terakhir. Header berupa garis tipis di awal, lalu overview terkecil, dua overview yang lebih besar, dan citra penuh, yang memakan sebagian besar panjangnya dan terbagi menjadi 16 blok.\""
+  "    \"\"\"Pixels of a decompressed block, one band.\"\"\"": "    \"\"\"Piksel sebuah blok yang sudah didekompresi, satu band.\"\"\""
+  "        data = np.cumsum(data, axis=1, dtype=\"uint8\")                       # differences back to bytes": "        data = np.cumsum(data, axis=1, dtype=\"uint8\")                       # selisih kembali menjadi byte"
+  "        data = data.reshape(rows, width, columns).transpose(0, 2, 1)        # the bytes of one number together again": "        data = data.reshape(rows, width, columns).transpose(0, 2, 1)        # byte milik satu angka berkumpul lagi"
+  "        return data[:, :, ::-1].copy().view(dtype)[..., 0]                  # they were stored high byte first": "        return data[:, :, ::-1].copy().view(dtype)[..., 0]                  # tadinya disimpan dengan byte tinggi lebih dulu"
+  "        data = np.cumsum(data, axis=1, dtype=dtype)                         # whole numbers: differences of pixels": "        data = np.cumsum(data, axis=1, dtype=dtype)                         # bilangan bulat: selisih antarpiksel"
+  "    \"\"\"Directories of a remote COG. Asks for a longer header until it is complete.\"\"\"": "    \"\"\"Direktori sebuah COG jarak jauh. Meminta header yang lebih panjang sampai lengkap.\"\"\""
+  "    \"\"\"Level, pixel window and block numbers for bounds (west, south, east, north) and a pixel size in degrees.\"\"\"": "    \"\"\"Tingkat, jendela piksel, dan nomor blok untuk batas (barat, selatan, timur, utara) dan ukuran piksel dalam derajat.\"\"\""
+  "    \"\"\"Join (offset, size) pieces into ranges when at most `gap` bytes lie between them.\"\"\"": "    \"\"\"Gabungkan potongan (offset, ukuran) menjadi rentang bila paling banyak ada `gap` byte di antaranya.\"\"\""
+  "#| fig-alt: \"Two shaded relief maps of Mount Merapi side by side. At 30 m the summit crater and the narrow river valleys on its slopes are sharp. At 250 m only the cone and the largest valleys remain.\"": "#| fig-alt: \"Dua peta relief berbayang Gunung Merapi berdampingan. Pada 30 m, kawah puncak dan lembah sungai yang sempit di lerengnya tampak tajam. Pada 250 m, hanya kerucut dan lembah terbesar yang tersisa.\""
+  "#| fig-alt: \"Land cover map of DI Yogyakarta with the borders of its regencies. The city and its surroundings are built-up, cropland lies in patches around them, and the hills in the west and the south-east are mostly tree cover.\"": "#| fig-alt: \"Peta tutupan lahan DI Yogyakarta dengan batas kabupaten dan kotanya. Kota dan sekitarnya berupa lahan terbangun, lahan pertanian tersebar di sekelilingnya, dan perbukitan di barat dan tenggara sebagian besar tertutup pohon.\""
+cells:
+  - n: 0
+    en: "28424941853f"
+    id: |-
+      ---
+      title: "Bab 6: Isi sebuah COG"
+      glance:
+        build: "pembaca COG dengan Python biasa yang memilih overview, mengambil blok untuk sebuah jendela, dan hasilnya sama dengan GDAL piksel demi piksel"
+        needs: "Bab 3 sudah dijalankan, yang menulis data/villages.parquet; koneksi internet"
+        time: "kurang dari satu menit saat diuji (Windows 11)"
+        level: "Python dan NumPy; byte dan struct seperti di Bab 3"
+      ---
+  - n: 1
+    en: "0e81542d9c25"
+    id: |-
+      # Bab 6: Isi sebuah COG
+
+      Cloud Optimized GeoTIFF adalah GeoTIFF biasa yang bagian-bagiannya disusun dalam urutan yang menguntungkan. Bab ini
+      membacanya tanpa GDAL: header, satu blok, lalu satu jendela utuh pada tingkat detail yang tepat, lewat jaringan. Di
+      akhir bab, beberapa fungsi yang sama itu menghasilkan peta relief Merapi dan peta tutupan lahan provinsi.
+  - n: 2
+    en: "dcfd5853934b"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - membaca header file TIFF, dan menyatakan apa yang membuatnya *cloud optimized*;
+      - mendekode satu blok secara manual, termasuk predictor-nya;
+      - menjelaskan bagaimana pembaca memilih overview, dan berapa biaya setiap tingkatnya;
+      - mengubah sebuah jendela di peta menjadi daftar pendek rentang byte.
+  - n: 3
+    en: "dedbe9c53089"
+    id: |-
+      ## 1. Byte-byte pertama
+
+      File ini adalah satu tile model ketinggian Copernicus (ledger L10), berukuran sekitar 46 MB di Amazon S3. Kita hanya
+      meminta 16 kilobyte pertamanya.
+  - n: 5
+    en: "fdbf45f15d52"
+    id: |-
+      `II` berarti angka disimpan dengan byte rendah lebih dulu, dan 42 menandai TIFF klasik. TIFF klasik terbatas sampai 4 GB.
+      File yang lebih besar memakai BigTIFF, bertanda 43, dengan posisi 8 byte (ledger L27). Pembaca kita tidak menanganinya.
+
+      Teks sesudahnya bukan bagian dari standar TIFF. GDAL menuliskannya sebagai janji tentang susunan isi selanjutnya
+      (ledger L24). `IFDS_BEFORE_DATA` adalah janji yang penting di sini: semua direktori datang sebelum semua piksel,
+      sehingga satu permintaan kecil di awal file menemukan segalanya.
+
+      ## 2. Direktori
+
+      Direktori file citra (*image file directory*, IFD) adalah daftar tag bernomor. Setiap entri terdiri atas 12 byte: tag,
+      jenis, jumlah nilai, dan nilainya sendiri atau posisi tempat nilai-nilai itu berada.
+  - n: 7
+    en: "b9fb86d40ab5"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Tag-tag itu menerangkan penyimpanannya: 32 bit per piksel, kompresi 8 (DEFLATE), predictor
+      3, blok berukuran 1.024 kali 1.024 piksel, dan daftar posisi serta ukuran setiap blok. `pixel_size` dan `tie_point`
+      menempatkan citra di peta: sudut kiri atas, dan ukuran piksel dalam derajat.
+
+      Ada beberapa direktori, satu untuk citranya dan satu untuk setiap **overview**, yaitu salinan yang lebih kecil.
+
+      ![Keempat direktori file ini, dengan satu jendela peta di setiap direktori.](../assets/illustrations/06-pyramid.id.svg){fig-alt="Empat kotak, dari lebar 3.600 sampai 450 piksel, masing-masing dipotong menjadi blok 1.024 piksel. Jendela yang sama makin kecil di setiap tingkat."}
+  - n: 10
+    en: "b2eb231c3a57"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Overview terkecil datang paling awal dan citra penuh paling akhir. Program yang
+      menampilkan seluruh tile pada peta kecil cukup membaca awal file, lalu berhenti.
+
+      ## 3. Satu blok, secara manual
+
+      Kita mengambil blok pertama dari citra penuh. Empat byte sebelumnya, GDAL mengulang ukuran blok itu, sebuah detail yang
+      memungkinkan pembaca melewati daftar ukuran (ledger L24).
+  - n: 12
+    en: "1a26b04852dc"
+    id: |-
+      Itu bukan ketinggian. Sebelum mengompresi, penulis file menerapkan **predictor**, yang menyusun ulang byte agar lebih
+      mudah dikompresi. Predictor 3 dipakai untuk angka desimal. Di setiap baris, semua byte pertama dikumpulkan, lalu semua
+      byte kedua, dan seterusnya, kemudian setiap byte diganti dengan selisihnya dari byte sebelumnya. Kita membatalkan kedua
+      langkah itu dalam urutan terbalik.
+
+      ![Yang dilakukan predictor 3 pada empat ketinggian pertama di blok itu. Byte pertama yang sama menjadi nol.](../assets/illustrations/06-predictor.id.svg){fig-alt="Tiga baris berisi enam belas byte: seperti di memori, dikelompokkan menurut letaknya di dalam angka, dan sebagai selisih. Baris terakhir memiliki tiga nol berurutan."}
+  - n: 14
+    en: "88552aca9696"
+    id: |-
+      Seberapa besar manfaat predictor? Kita dapat mengompresi blok yang sama tanpa predictor.
+  - n: 16
+    en: "5fca1ce646d0"
+    id: |-
+      ## 4. Satu jendela pada tingkat yang tepat
+
+      Jendela peta memerlukan tempat dan tingkat detail. Pembaca mengambil tingkat paling kasar yang masih cukup halus,
+      menghitung blok mana yang disentuh jendela itu, dan menggabungkan rentang yang berdekatan. Langkah terakhir mengikuti
+      temuan Bab 5: satu permintaan memakan waktu yang setara dengan pengiriman banyak byte.
+  - n: 18
+    en: "c7e9924d52d7"
+    id: |-
+      Jendelanya adalah Merapi dan lereng-lerengnya, pada tiga tingkat detail.
+  - n: 20
+    en: "a450f8a034f4"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Jendela pada 30 m memerlukan blok utuh, dan sebagian besar isinya berada di luar jendela.
+      Blok yang besar boros untuk jendela kecil, yang diukur di Bab 7.
+
+      Kolom terakhir adalah peringatan. Gunung itu makin rendah ketika overview makin kasar, karena setiap piksel sekarang
+      mewakili banyak piksel. Overview dibuat untuk dilihat, dan Bab 7 dan 8 mengukur untuk apa lagi overview dapat dipakai.
+  - n: 22
+    en: "b3b7e3d3e92b"
+    id: |-
+      Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under
+      COPERNICUS by the European Union and ESA; all rights reserved (ledger L11).
+
+      ## 5. Pembaca yang sama pada file lain
+
+      ESA WorldCover memetakan tutupan lahan dunia pada tahun 2021 dengan resolusi 10 m (ledger L25). Satu file mencakup 3 kali
+      3 derajat, dengan 36.000 piksel di setiap sisi. Pembaca kita tidak perlu diubah, hanya memerlukan header yang lebih
+      panjang, dan hal itu diketahuinya sendiri.
+  - n: 24
+    en: "d1c9bf8761a6"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Blok-blok dengan ukuran kecil yang persis sama adalah blok yang berisi satu nilai saja: di
+      sini, laut lepas. Blok seperti itu terkompresi sampai hampir tidak berukuran, sehingga bagian raster yang kosong murah
+      disimpan. Untuk membacanya tetap diperlukan satu permintaan, kecuali bila pembaca melihat ukurannya lebih dulu.
+
+      File ini juga menyertakan warnanya sendiri, di tag `palette`, dan legendanya, di metadata.
+  - n: 26
+    en: "ee7d65d0f7de"
+    id: |-
+      © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover
+      consortium (ledger L25). Batas wilayah: Badan Informasi Geospasial (BIG).
+
+      ## 6. Apa yang membuatnya *cloud optimized*
+
+      Tidak ada apa pun dalam pembaca kita yang memerlukan format khusus. Yang diperlukan adalah empat hal:
+
+      - citra dipotong menjadi **blok**, sehingga sebuah jendela hanya menyentuh sedikit blok;
+      - ada **overview**, sehingga tampilan yang luas tidak memerlukan setiap piksel;
+      - **direktori datang lebih dulu**, sehingga satu permintaan menemukan semuanya;
+      - setiap blok **dikompresi sendiri-sendiri**, sehingga dapat dibaca terpisah.
+
+      GeoTIFF biasa mungkin tidak memiliki salah satunya. File itu tetap valid, dan tetap dapat dibaca lewat jaringan, hanya
+      saja lambat. Sel berikut menulis satu file seperti itu dan melihatnya dengan pengurai kita sendiri.
+
+      ![Jendela yang sama di citra yang disimpan dalam strip dan yang disimpan dalam blok.](../assets/illustrations/06-strips-blocks.id.svg){fig-alt="Dua citra dengan satu jendela. Dengan strip, seluruh lebarnya dibaca. Dengan blok, hanya empat kotak yang dibaca."}
+  - n: 28
+    en: "6872eaf98d47"
+    id: |-
+      **Lihat dulu sebelum lanjut.** File ini tidak memiliki blok melainkan strip, masing-masing selebar citranya, dan tidak
+      memiliki overview. Jendela yang sempit pun harus mengambil seluruh lebarnya.
+
+      **Di QGIS.** QGIS membaca COG di server tanpa mengunduhnya lebih dahulu. Di **Layer > Add Layer > Add Raster Layer**, pilih
+      **Protocol: HTTP(S), cloud, etc.** dan tipe **HTTP/HTTPS/FTP** (ledger L66), lalu tempelkan alamat yang ada di `WORLDCOVER`.
+      Ukuran filenya 47 MB. Dalam uji kami QGIS mengambil 33 kB untuk membukanya, 98 kB untuk menggambar seluruhnya, dan 385 kB
+      untuk kotanya (ledger L67).
+  - n: 29
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 31
+    en: "151821ca5694"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | Membuka file mengambil banyak megabyte | Direktorinya tidak ada di awal: file itu bukan COG | Konversikan, lihat Bab 7 |
+      | `KeyError` pada `DTYPES` | File menyimpan jenis angka lain | Tambahkan pasangan format sampel dan jumlah bitnya |
+      | `Error -3 while decompressing` | Kompresinya bukan DEFLATE, atau offset-nya salah | Lihat tag `compression`: 8 adalah DEFLATE, 5 LZW, 50000 Zstandard |
+      | Gambar tampak seperti derau | Predictor belum dibatalkan | Lihat tag `predictor` |
+  - n: 32
+    en: "6afbae0236e5"
+    id: |-
+      ## Berikutnya
+
+      [Bab 7](07-tuning-cogs.ipynb) beralih ke sisi penulis file: ukuran blok, kompresi, galat yang diizinkan, dan overview,
+      masing-masing diukur sendiri.

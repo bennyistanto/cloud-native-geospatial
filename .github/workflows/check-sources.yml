@@ -1,0 +1,34 @@
+# Once a week, build and check the live map without publishing it. The build reads heights, land cover and
+# the map libraries from other servers, so this finds out when one of them has moved. A failure opens an issue.
+name: Check sources
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r demo/requirements.txt
+      - run: python demo/build.py demo-check
+      - run: python demo/check.py demo-check
+      - if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "The weekly check of the live map failed"
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number --jq length)
+          if [ "$open" = "0" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "See $RUN"
+          fi

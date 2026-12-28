@@ -1,0 +1,209 @@
+# Bab 16, edisi Bahasa Indonesia. Build: python tools/i18n.py build 16
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch16.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 16
+source: en/16-tiles-and-topology.ipynb
+code:
+  "    \"\"\"Points, overlap in km2 and holes in km2 of a set of polygons.\"\"\"": "    \"\"\"Jumlah titik, tumpang tindih dalam km2, dan lubang dalam km2 dari sekumpulan poligon.\"\"\""
+  "#| fig-alt: \"Two maps of the same few villages with thick simplified borders over the thin original ones. On the left, each village was simplified alone: white holes lie between neighbours and darker strips show where two villages overlap. On the right, simplified as a coverage, the villages fit together and every border is a single line.\"": "#| fig-alt: \"Dua peta dari beberapa desa yang sama, dengan garis batas sederhana yang tebal di atas batas asli yang tipis. Di kiri, setiap desa disederhanakan sendiri-sendiri: ada lubang putih di antara desa bertetangga, dan jalur yang lebih gelap menunjukkan dua desa yang tumpang tindih. Di kanan, disederhanakan sebagai coverage, desa-desa itu berimpit dan setiap batas berupa satu garis.\""
+  "#| fig-alt: \"One vector tile drawn from the decoded numbers, with axes from 0 to 4096 and the vertical axis running downwards. The villages are coloured by regency: Kulon Progo fills the west, Bantul the middle and south, Sleman the north, and the small city lies at the right edge, with a corner of Gunungkidul below it. The bottom left is sea.\"": "#| fig-alt: \"Satu vector tile yang digambar dari angka hasil dekode, dengan sumbu dari 0 sampai 4096 dan sumbu tegak mengarah ke bawah. Desa diwarnai menurut kabupaten atau kota: Kulon Progo mengisi bagian barat, Bantul bagian tengah dan selatan, Sleman bagian utara, dan kota yang kecil berada di tepi kanan, dengan sudut Gunungkidul di bawahnya. Kiri bawah adalah laut.\""
+cells:
+  - n: 0
+    en: "cd557fc04721"
+    id: |-
+      ---
+      title: "Bab 16: Tile dan topologi"
+      glance:
+        build: "peta desa dengan batas yang lebih sederhana dan tanpa celah, dan vector tile yang diperlukan peta web, dibuat dengan SQL dan didekode secara manual"
+        needs: "Bab 3 dan 5 sudah dijalankan, yang menulis data/villages.parquet dan data/buildings_city.parquet"
+        time: "kurang dari satu menit saat diuji (Windows 11)"
+        level: "SQL dengan penggabungan dan pengelompokan; sedikit bit dan byte"
+      ---
+  - n: 1
+    en: "49008392ccba"
+    id: |-
+      # Bab 16: Tile dan topologi
+
+      Batas 438 desa memiliki 439.336 titik. Peta web untuk provinsi ini tidak dapat menampilkan semuanya, dan ponsel tidak
+      seharusnya memuatnya. Dua langkah menyelesaikan masalah ini: menyederhanakan batasnya, dan memotong peta menjadi tile.
+      Keduanya dapat salah tanpa peringatan. Penyederhanaan memisahkan desa yang bertetangga, dan tile menghitung desa yang sama
+      berkali-kali. Bab ini mengerjakan kedua langkah di DuckDB, dan mengukur konsekuensi masing-masing.
+  - n: 2
+    en: "3f4a2e2d97f1"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - menguji apakah poligon berimpit tanpa celah dan tumpang tindih;
+      - menyederhanakannya sehingga tetap berimpit, dan mempertahankan atributnya;
+      - menghindari sambungan yang muncul ketika kelompok disederhanakan secara terpisah;
+      - menghitung tile mana yang disentuh sebuah fitur, dan membuat vector tile dengan SQL;
+      - membaca vector tile byte demi byte;
+      - memilih tingkat detail untuk setiap tingkat zoom.
+  - n: 3
+    en: "38b8730a09bc"
+    id: |-
+      ## 1. Apakah desa-desa itu berimpit?
+
+      Poligon yang menutupi suatu wilayah tanpa celah dan tumpang tindih, dan batas bersamanya persis sama, disebut
+      **coverage**. Persis sama berarti kedua tetangga menyimpan titik yang sama. `ST_CoverageInvalidEdges_Agg` mengembalikan
+      batas yang melanggar aturan ini, atau tidak mengembalikan apa pun bila semuanya baik (ledger L43). Kita menguji filenya,
+      lalu sebuah salinan dengan satu desa yang digeser satu meter.
+  - n: 5
+    en: "b96c437073d7"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Batas dari penerbitnya berimpit persis, meskipun sebagian besar belum final (Bab 3). Jalankan
+      uji ini pada kumpulan batas apa pun sebelum Anda menyederhanakan atau menggabungkannya. Bila gagal, `ST_CoverageClean`
+      dapat memperbaiki kesalahan kecil.
+
+      ## 2. Menyederhanakan satu per satu
+
+      Fungsi yang biasa dipakai menyederhanakan setiap poligon sendiri-sendiri. Fungsi itu menjaga setiap poligon tetap valid, dan
+      tidak tahu apa pun tentang tetangganya. Kita mengukur tiga hal sesudahnya: berapa luas lahan yang terhitung dua kali,
+      berapa yang hilang dalam lubang di antara desa, dan berapa titik yang tersisa.
+  - n: 7
+    en: "bea196f47861"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Dengan toleransi yang sama, penyederhanaan satu per satu menghitung banyak kilometer persegi
+      dua kali dan membiarkan yang lain tidak termasuk desa mana pun. Di peta, ini tampak sebagai serpihan tipis (*sliver*), dan
+      titik yang berada di dalam lubang tidak termasuk desa mana pun. Cara kedua menyederhanakan setiap batas bersama **satu
+      kali**, untuk kedua sisi.
+
+      Ada dua detail penting di kueri kedua. Fungsinya mengembalikan satu kumpulan tanpa nama. Bagian-bagiannya mempertahankan
+      urutan masukan, yang ditetapkan oleh `ORDER BY` di dalam `list`, sehingga angka pertama dari path-nya menunjuk kembali ke
+      kode desa. Selain itu, arti toleransinya berbeda dari fungsi pertama: kira-kira akar kuadrat dari luas segitiga yang boleh
+      dihilangkan (ledger L45), sehingga angka yang sama menyisakan jumlah titik yang berbeda. Bandingkan hasilnya, bukan
+      toleransinya.
+  - n: 10
+    en: "7981efe31662"
+    id: |-
+      Oranye: batas yang diterbitkan. Biru tua: yang disederhanakan. Batas desa: Badan Informasi Geospasial (BIG).
+
+      ## 3. Sambungan antarkelompok
+
+      Untuk seluruh negara, wajar bila penyederhanaan dilakukan provinsi demi provinsi. Di sini kita melakukannya untuk setiap
+      kabupaten dan kota. Setiap kelompok adalah coverage yang sempurna. Bagaimana dengan keseluruhannya?
+  - n: 12
+    en: "312e7828bf00"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Sambungannya terletak di sepanjang batas antarkabupaten. Setiap kelompok menyederhanakan
+      batas luarnya tanpa mengetahui bahwa kelompok lain memiliki batas yang sama. Argumen ketiga yang diatur ke `false`
+      membiarkan batas luar apa adanya (ledger L45). Potongan-potongannya lalu berimpit, dengan konsekuensi lebih banyak titik di
+      sepanjang batas itu. Hal yang sama terjadi pada alat apa pun yang bekerja per potongan.
+
+      Ada juga bentuk yang lebih singkat, `ST_CoverageSimplify_Agg`, yang dibuat untuk `GROUP BY`. Di DuckDB 2.0.1 fungsi ini
+      tidak menerapkan argumen ketiga pada setiap kelompok. Kita meminta kedua bentuk mempertahankan batas luarnya, dan mengukur
+      seberapa jauh setiap batas bergeser:
+  - n: 14
+    en: "f75ff75962dd"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Kita meminta keduanya membiarkan batas luar, sehingga setiap angka seharusnya 0. Bila kolom
+      kedua berisi nilai lain, pengaturannya hilang di tengah proses untuk kabupaten atau kota itu, tanpa pesan. Hasilnya dapat
+      berbeda antareksekusi. Dengan `ORDER BY` di dalamnya, bentuk singkat ini benar dalam uji kami, tetapi bab ini memakai
+      bentuk pertama. Pelajaran umumnya: setelah sebuah langkah menjanjikan sesuatu, ujilah janjinya.
+
+      ## 4. Dari tempat ke tile
+
+      Peta web memotong dunia menjadi persegi. Zoom 0 adalah satu tile, dan setiap zoom berikutnya membagi setiap tile menjadi
+      empat. Nomor sebuah tile mengikuti dari posisinya dalam proyeksi Web Mercator, sehingga mencari tile sebuah fitur hanyalah
+      hitungan. Kita menghitungnya dan memeriksanya dengan `ST_TileEnvelope`.
+
+      ![Tile yang memuat Yogyakarta di empat zoom pertama, sebagai zoom/kolom/baris. Daratan: Natural Earth.](../assets/illustrations/16-zoom.id.svg){fig-alt="Empat peta dunia dipotong menjadi 1, 4, 16, dan 64 tile. Tile yang ditandai adalah 0/0/0, 1/1/1, 2/3/2, dan 3/6/4."}
+  - n: 16
+    en: "4df9570f5424"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Nomor baris dihitung dari utara ke selatan, sehingga `y` mengarah ke bawah. Beberapa kumpulan
+      tile lama menghitung dari selatan. Bila sebuah peta menampilkan data Anda tercermin di sisi lain khatulistiwa, inilah
+      sebabnya.
+
+      ## 5. Satu tile, secara manual
+
+      Vector tile memuat bentuk dalam bilangan bulat yang kecil. `ST_AsMVTGeom` memotong sebuah bentuk menurut tile dan mengubah
+      koordinatnya ke grid berukuran 4.096 kali 4.096, dan `ST_AsMVT` mengemas semua baris sebuah kelompok menjadi satu tile
+      biner. Kita membuat tile yang memuat kota pada zoom 10.
+  - n: 18
+    en: "ad3182776121"
+    id: |-
+      Byte-byte itu adalah *protocol buffer*: sebuah angka yang menyatakan field mana yang menyusul dan apa jenisnya, lalu
+      field-nya. Geometri adalah daftar perintah: 1 untuk berpindah, 2 untuk menggambar garis, 7 untuk menutup cincin. Koordinat
+      adalah langkah dari titik sebelumnya, dalam bentuk yang menjaga angka negatif kecil tetap kecil (ledger L38). Tiga puluh
+      baris kode membaca semuanya.
+
+      ![Poligon dengan empat sudut, sebagai perintah dan langkah.](../assets/illustrations/16-commands.id.svg){fig-alt="Sebuah bentuk di atas grid di samping perintahnya: pindah sejauh 2 dan 2, tiga garis dengan langkahnya, dan tutup."}
+  - n: 21
+    en: "fb640da00b37"
+    id: |-
+      Batas desa: Badan Informasi Geospasial (BIG).
+
+      **Lihat dulu sebelum lanjut.** Pembaca kita menemukan titik yang sama dengan bentuk dari DuckDB sendiri. Beberapa titik pada
+      garis potong memiliki pecahan, dan tile membuangnya.
+
+      Bentuk-bentuk itu melewati bingkai sejauh 64 satuan, sehingga garis yang digambar di sepanjang batas tidak berakhir di tepi
+      tile. Nama disimpan satu kali dan dipakai lewat nomornya, dan karena itulah teks yang berulang seperti nama kabupaten hampir
+      tidak memerlukan ruang.
+
+      ## 6. Semua tingkat zoom
+
+      Satu baris tabel menjadi satu baris untuk setiap tile yang disentuhnya, dan `GROUP BY` menyusun tile-nya. Kita melakukannya
+      dua kali: dari batas lengkap, dan dari batas yang disederhanakan untuk setiap zoom, sebagai coverage, dengan toleransi dua
+      satuan grid tile.
+  - n: 23
+    en: "7860fbdf3c41"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Grid tile membuang detail yang tidak muat, tetapi baru setelah seluruh batas dipotong dan
+      dibulatkan, dan banyak titik tetap tersisa. Menyederhanakan lebih dulu membuat tile lebih kecil dan menghemat pekerjaan.
+
+      Lihat juga kolom jumlah fitur. Ada 438 desa, dan jumlahnya bertambah seiring zoom, karena desa yang melintasi tepi tile
+      disimpan di keduanya. **Jangan pernah menghitung atau mengukur di dalam tile.** Halaman web yang menjumlahkan apa yang
+      dilihatnya di tile memberikan total yang salah, dan tidak ada yang memperingatkan Anda. Tile dipakai untuk menggambar, dan
+      file GeoParquet untuk angka.
+
+      ## 7. Ketika isi sebuah tile terlalu banyak
+
+      Desa jumlahnya sedikit. Bagaimana dengan bangunan? Kita mengambil tile dengan bangunan kota terbanyak pada tiga tingkat
+      zoom.
+  - n: 25
+    en: "a5756a8bef88"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Pada zoom 12 tile itu lebih dari satu megabyte sebelum dikompresi, untuk bentuk yang lebarnya
+      hanya beberapa piksel layar. Solusinya adalah sebuah keputusan, bukan pengaturan: tampilkan bangunan hanya mulai zoom 14,
+      dan tampilkan hal lain pada zoom yang lebih jauh, misalnya jumlah bangunan per desa. Bab 19 melakukannya.
+
+      ## 8. Simpan tile-nya
+
+      Tabel dengan `z`, `x`, `y`, dan tile-nya adalah kumpulan tile yang lengkap. Kita menyimpannya sebagai Parquet. Bab 19
+      mengemas baris yang sama dalam PMTiles, satu file yang dapat dibaca sebagian demi sebagian oleh peta web, seperti COG.
+  - n: 27
+    en: "a4d889d731c8"
+    id: |-
+      ## Kapan sebaiknya tidak melakukannya
+
+      - **Jangan pernah memakai batas yang disederhanakan untuk analisis.** Luasnya berubah, dan titik di dekat batas dapat jatuh
+        di desa yang salah. Simpan yang asli di sampingnya.
+      - **Jutaan fitur dan banyak tingkat zoom:** pakai program yang memang dibuat untuk tile, misalnya tippecanoe, yang juga
+        menentukan apa yang dibuang.
+      - **Data kecil:** file berukuran beberapa ratus kilobyte dapat dikirim ke peramban sebagai GeoJSON atau FlatGeobuf, tanpa
+        tile.
+  - n: 28
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 30
+    en: "984fb138f571"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | Serpihan tipis di antara poligon yang disederhanakan | Masing-masing disederhanakan sendiri | `ST_CoverageSimplify` untuk semuanya sekaligus |
+      | `INTERNAL Error` dari `ST_CoverageSimplify` | Kesalahan di DuckDB 2.0.1 ketika menerima dua argumen | Berikan ketiganya, dengan cast yang dipakai di sini, dan sambungkan ulang lebih dulu |
+      | Serpihan tipis hanya di sepanjang batas tertentu | Kelompoknya disederhanakan secara terpisah | Satu kelompok, atau pertahankan batas luarnya |
+      | Tetangga yang disederhanakan tetap tidak berimpit | Di sana kedua tetangga tidak memiliki titik yang sama | Uji dengan `ST_CoverageInvalidEdges_Agg`, perbaiki dengan `ST_CoverageClean` |
+      | Petanya kosong | Koordinatnya bukan dalam EPSG:3857 | `ST_Transform` sebelum `ST_AsMVTGeom` |
+      | Data muncul di belahan bumi yang salah | `y` dihitung dari selatan | Pakai `2**z - 1 - y` |
+  - n: 31
+    en: "68ab90d9d3e3"
+    id: |-
+      ## Berikutnya
+
+      Bagian tentang DuckDB berakhir di sini. Bagian VI dimulai dengan [Bab 17](17-which-format-when.ipynb): memilih di antara
+      format-format, membuat katalog, dan menerbitkan tile ini sebagai peta MapLibre yang aktif tanpa server.

@@ -41,6 +41,7 @@ GEMINI.md
 # --- Working files and data --------------------------------------------------------------------------
 temp/
 data/
+*.aux.xml
 *.nc
 *.tif
 *.zip

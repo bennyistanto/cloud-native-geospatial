@@ -1,0 +1,190 @@
+# Bab 15, edisi Bahasa Indonesia. Build: python tools/i18n.py build 15
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch15.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 15
+source: en/15-web-services-as-tables.ipynb
+code:
+  "#| fig-alt: \"Column chart of the share of Sentinel-2 scenes with less than 20 percent cloud in each month from July 2025 to June 2026. It is 47 percent in June 2026 and 32 percent in July 2025, below 20 percent in the other months, and zero in the four months from November to February.\"": "#| fig-alt: \"Diagram kolom persentase citra Sentinel-2 dengan awan kurang dari 20 persen untuk setiap bulan dari Juli 2025 sampai Juni 2026. Nilainya 47 persen pada Juni 2026 dan 32 persen pada Juli 2025, di bawah 20 persen pada bulan-bulan lain, dan nol pada empat bulan dari November sampai Februari.\""
+  "#| fig-alt: \"Scatter plot with one dot per scene. The horizontal axis is the cloud share of the whole scene and the vertical axis the share of cloud and shadow over the city. The dots follow the diagonal only loosely. Orange dots at the bottom, right of the 20 percent line, are scenes that a filter on the scene would throw away although the city is mostly clear. Most scenes are cloudy in both.\"": "#| fig-alt: \"Diagram pencar dengan satu titik per citra. Sumbu mendatar adalah persentase awan di seluruh citra dan sumbu tegak adalah persentase awan dan bayangan di atas kota. Titik-titiknya hanya kurang lebih mengikuti garis diagonal. Titik oranye di bagian bawah, di sebelah kanan garis 20 persen, adalah citra yang akan dibuang oleh filter untuk seluruh citra, padahal kotanya sebagian besar cerah. Sebagian besar citra berawan menurut keduanya.\""
+cells:
+  - n: 0
+    en: "b42550b2da80"
+    id: |-
+      ---
+      title: "Bab 15: Layanan web sebagai tabel"
+      glance:
+        build: "citra satelit selama setahun dan gempa bumi selama empat dekade sebagai tabel, digabungkan dengan desa-desa Yogyakarta, tanpa pustaka klien"
+        needs: "Bab 3 sudah dijalankan, yang menulis data/villages.parquet; koneksi internet"
+        time: "kurang dari satu menit saat diuji (Windows 11); bergantung pada layanannya"
+        level: "SQL dengan penggabungan; Bab 8 untuk bagian tentang awan"
+      ---
+  - n: 1
+    en: "6c22e19ce65f"
+    id: |-
+      # Bab 15: Layanan web sebagai tabel
+
+      Banyak layanan menjawab sebuah alamat web dengan JSON atau CSV. DuckDB membaca keduanya dari sebuah alamat, seperti membaca
+      file. Jadi katalog citra satelit atau daftar gempa bumi dapat ditempatkan di `FROM` sebuah kueri, di samping poligon Anda
+      sendiri. Bab ini melakukannya dengan dua layanan, dan menunjukkan bagaimana masing-masing dapat memberi Anda sebagian
+      jawaban yang tampak seperti seluruhnya.
+  - n: 2
+    en: "4cd8a8cf3e1d"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - mencari di katalog STAC dari SQL, dan mengubah jawabannya menjadi baris;
+      - mengenali ketika sebuah layanan hanya mengirim halaman pertama, dan mengambil sisanya;
+      - tidak meminta yang tidak Anda perlukan, dan memeriksa apakah layanannya mengikutinya;
+      - menggabungkan citra dan gempa bumi dengan desa;
+      - menemukan citra yang cerah di atas wilayah Anda, bukan hanya cerah secara rata-rata;
+      - menghindari tanggal yang bergeser satu hari.
+  - n: 3
+    en: "0cb712fc8fda"
+    id: |-
+      ## 1. Pencarian adalah sebuah alamat
+
+      STAC adalah cara yang umum untuk mendeskripsikan citra satelit. Layanan STAC menerima pencarian sebagai sebuah alamat:
+      koleksi, kotak, waktu, dan batas jumlah. Earth Search dari Element 84 adalah layanan seperti itu, gratis dipakai (ledger
+      L41). Kita meminta citra Sentinel-2 di atas provinsi pada Juli 2026.
+
+      ![Pencarian itu, diuraikan.](../assets/illustrations/15-address.id.svg){fig-alt="Alamat pencarian STAC dalam enam bagian: layanan, pencarian, koleksi, kotak, waktu, dan batas jumlah."}
+  - n: 5
+    en: "febba6544d60"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Seluruh jawabannya berupa satu baris. `features` adalah daftar dengan jenis bersarang yang
+      panjang, yang disimpulkan DuckDB dari teksnya. `unnest` mengubah daftar itu menjadi baris, dan tanda titik masuk ke
+      bagian yang bersarang.
+  - n: 7
+    en: "f372f4611795"
+    id: |-
+      ### Halaman pertama
+
+      Apakah itu seluruh Juli? Jawabannya memuat dua angka yang menyatakannya.
+
+      ![Yang ditemukan layanan itu, dalam halaman berisi sepuluh.](../assets/illustrations/15-pages.id.svg){fig-alt="Tujuh kartu yang dihubungkan panah. Kartu pertama berisi 10 citra yang dikirim. Enam kartu lain berisi sisa dari 64 citra."}
+  - n: 9
+    en: "45cff6afce7a"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Tidak ada yang gagal: kueri pertama hanya memberikan hitungan yang kecil dan salah. Layanan
+      STAC mengirim jawabannya per halaman, dan tautan bernama `next` menuju ke halaman berikutnya (ledger L41). Selalu bandingkan
+      yang ditemukan dengan yang dikirim. Untuk periode yang panjang ada cara sederhana untuk menghindari halaman-halaman itu:
+      minta setiap bulan secara terpisah.
+
+      ## 2. Satu tahun dalam satu kueri
+
+      `read_json` menerima **daftar** alamat dan mengambil beberapa sekaligus. Jadi satu tahun adalah daftar berisi dua belas
+      alamat. Jawabannya juga dapat diperkecil: parameter `fields` menyatakan apa yang kita inginkan. Kita mencobanya dengan dua
+      cara, dengan menyebutkan yang dipertahankan dan dengan menyebutkan yang ditinggalkan.
+  - n: 11
+    en: "9f18bf36ffa2"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Menyebutkan tiga field hampir tidak membantu: layanan tetap mengirim daftar file citra, yang
+      merupakan sebagian besar jawabannya. Tidak ada pesan tentang hal itu. Hanya menyebutkan yang ditinggalkan yang berhasil.
+      Jadi ukurlah besarnya jawaban sebelum memercayai sebuah opsi.
+
+      Kali ini jenis setiap kolom dituliskan dan tidak ditebak. Itu lebih aman untuk daftar alamat: bila satu bulan memiliki
+      field yang tidak ada di bulan lain, tebakan dari jawaban-jawaban pertama dapat gagal pada jawaban berikutnya. Selain itu,
+      tabelnya sekarang menjadi **tabel kita**. Setiap kueri pada `read_json` bertanya lagi kepada layanan, jadi simpan jawabannya
+      dalam tabel, dan jangan mengirim pencarian yang sama di dalam loop.
+
+      ## 3. Citra digabungkan dengan desa
+
+      Setiap citra memiliki tapak (*footprint*), yaitu wilayah yang benar-benar dicakupnya. Sebagian hanya memuat satu sudut dari
+      tile-nya. Pertanyaan "berapa kali desa ini terlihat utuh?" sekarang menjadi penggabungan spasial antara layanan web dan
+      file lokal.
+  - n: 14
+    en: "a7ac60273013"
+    id: |-
+      Daftar citra: Copernicus Sentinel data 2025 and 2026 (ledger L42), dari Earth Search oleh Element 84.
+
+      ## 4. Berawan di mana?
+
+      `eo:cloud_cover` adalah satu angka untuk citra seluas sekitar 110 kali 110 km. Kota Yogyakarta hanyalah bagian kecil
+      darinya. Setiap citra disertai citra terklasifikasi yang nilai-nilai tertentunya berarti awan, bayangan, atau sirus tipis
+      (ledger L44). Tabel kecil kita tidak memiliki alamat file citra, sehingga kita memintanya sekarang, hanya untuk citra yang
+      menampilkan seluruh kota. Lalu rasterio membaca jendela kota dari setiap file, seperti di Bab 8.
+  - n: 17
+    en: "55ce101882e0"
+    id: |-
+      Contains modified Copernicus Sentinel data 2025 and 2026 (ledger L42).
+
+      **Lihat dulu sebelum lanjut.** Filter itu gagal ke dua arah: meloloskan citra yang berawan di atas kota, dan membuang yang
+      baik. Untuk wilayah kecil, pakai angka dari seluruh citra hanya sebagai saringan awal yang longgar, dan ambil keputusan
+      berdasarkan jendelanya. Klasifikasinya memiliki kesalahannya sendiri, jadi lihatlah citra yang Anda pilih.
+
+      ## 5. Gempa bumi, sebagai CSV
+
+      US Geological Survey menyediakan daftar gempa buminya sebagai CSV di sebuah alamat web (ledger L39). DuckDB membacanya
+      seperti file CSV lain.
+  - n: 19
+    en: "54f047bbbded"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Baris pertama adalah gempa Yogyakarta pada Mei 2006 (ledger L40). Jaraknya diukur ke pusat
+      desa terdekat. Satu titik tidak dapat menggambarkan sebuah gempa, jadi jangan membaca desa ini sebagai tempat dengan
+      kerusakan terbesar.
+
+      ### Tanggal yang bergeser
+
+      Pada hari apa gempa itu terjadi? Tabel di atas memberikan waktunya dalam UTC. Kita meminta tanggalnya dalam dua zona waktu.
+
+      ![Gempa yang sama di dua kalender.](../assets/illustrations/15-two-days.id.svg){fig-alt="Dua batang waktu. Pukul 22.53 tanggal 26 Mei menurut UTC, di Yogyakarta sudah pukul 05.53 tanggal 27 Mei."}
+  - n: 21
+    en: "508ea4971acd"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Saatnya sama: 22.53 dalam UTC adalah 05.53 keesokan paginya di Yogyakarta. Namun **harinya**
+      tidak, dan `::DATE` memakai zona waktu sesi. DuckDB memperolehnya dari komputer, sehingga kueri yang sama memberikan
+      hitungan harian yang berbeda di laptop di Indonesia dan di server di Eropa. Atur `TimeZone` di awal setiap skrip, dan
+      tulis `AT TIME ZONE` bila yang dimaksud adalah hari setempat.
+
+      ## 6. Bagaimana layanan menyatakan "terlalu banyak"
+
+      Layanan STAC mengirim satu halaman tanpa memberi tahu. Layanan gempa bumi juga memiliki batas, 20.000 kejadian. Kita
+      meminta lebih banyak dari itu.
+  - n: 23
+    en: "71662fc7aedd"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Perilaku ini lebih baik: penolakan yang jelas. Solusinya sama seperti di bagian 2, yaitu
+      daftar alamat dengan periode yang lebih pendek pada masing-masing. Untuk layanan baru apa pun, cari tahu dulu batasnya, dan
+      uji apa yang terjadi di atas batas itu.
+
+      ## 7. Simpan jawabannya
+
+      Layanan dapat mengubah jawabannya besok. Untuk pekerjaan yang harus dapat diulang, simpan apa yang Anda pakai, beserta
+      pencarian dan waktunya.
+  - n: 25
+    en: "fb4930d1251e"
+    id: |-
+      File itu sudah menjadi katalog kecil: tapak, tanggal, dan alamat dalam GeoParquet. Bab 18 akan melanjutkannya.
+
+      ## Kapan sebaiknya tidak melakukannya
+
+      - **Layanan yang memerlukan kunci atau login.** DuckDB dapat mengirim header, tetapi kunci di dalam kueri akan tersimpan di
+        log dan notebook. Pakai pustaka klien yang mengenal login-nya.
+      - **Pencarian yang harus dikirim sebagai permintaan POST**, misalnya poligon yang panjang. Fungsi inti di sini hanya
+        mengambil alamat.
+      - **Alamat dari orang yang tidak dikenal.** Kueri yang memasukkan teks dari pengguna ke dalam alamat atau nama file dapat
+        dibuat membaca hal lain.
+      - **Wilayah luas dan waktu yang panjang.** Ribuan permintaan membebani layanan gratis. Cari dulu file yang memuat semuanya.
+  - n: 26
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 28
+    en: "b1c1a58f4740"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | Barisnya lebih sedikit dari yang diharapkan, tanpa galat | Hanya halaman pertama yang dikirim | Bandingkan `numberMatched` dan `numberReturned`; minta periode yang lebih pendek |
+      | `HTTP 400` | Permintaannya melampaui batas, atau ada argumen yang salah eja | Buka alamatnya di peramban dan baca pesannya |
+      | `HTTP 429` atau `503` | Terlalu banyak permintaan | Tunggu, lalu kurangi frekuensi permintaan |
+      | Harinya bergeser satu | Zona waktu sesi | `SET TimeZone = 'UTC'` |
+      | Sebuah field tidak ada di beberapa bulan | Jenisnya ditebak | Berikan `columns`, dan baca bagian yang bersarang sebagai `JSON` |
+  - n: 29
+    en: "91400a026ff8"
+    id: |-
+      ## Berikutnya
+
+      [Bab 16](16-tiles-and-topology.ipynb) menyiapkan peta desa untuk web: batas yang lebih sederhana tanpa celah, dan vector
+      tile yang dibuat dengan SQL.

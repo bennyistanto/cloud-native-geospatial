@@ -1,0 +1,200 @@
+# Bab 9, edisi Bahasa Indonesia. Build: python tools/i18n.py build 9
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch09.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 9
+source: en/09-inside-a-zarr-store.ipynb
+code:
+  "    \"\"\"The content of a URL, or a part of it such as '0-99' or '-100' for the last 100 bytes.\"\"\"": "    \"\"\"Isi sebuah URL, atau sebagian darinya, misalnya '0-99' atau '-100' untuk 100 byte terakhir.\"\"\""
+  "    \"\"\"Decompress one LZ4 block.\"\"\"": "    \"\"\"Dekompresi satu blok LZ4.\"\"\""
+  "        if value == 15:                                               # 15 means: more length bytes follow": "        if value == 15:                                               # 15 berarti: masih ada byte panjang berikutnya"
+  "        out += source[i:i + new]                                      # new bytes": "        out += source[i:i + new]                                      # byte baru"
+  "        piece = out[len(out) - back:][:repeat]                        # bytes that came earlier": "        piece = out[len(out) - back:][:repeat]                        # byte yang sudah muncul sebelumnya"
+  "        out += (piece * (repeat // len(piece) + 1))[:repeat]          # they may repeat themselves": "        out += (piece * (repeat // len(piece) + 1))[:repeat]          # byte itu dapat mengulang dirinya sendiri"
+  "    \"\"\"Decode a Blosc chunk with the given inner decompressor.\"\"\"": "    \"\"\"Dekode sebuah chunk Blosc dengan dekompresor dalam yang diberikan.\"\"\""
+  "        if flags & 1:                                                 # shuffled: all first bytes, then all second bytes": "        if flags & 1:                                                 # shuffled: semua byte pertama, lalu semua byte kedua"
+  "#| fig-alt: \"Map of air pressure at sea level from 5 degrees north to 25 degrees south around Java. Closed circles of low pressure lie south-west of Java, at the western end of the island. Pressure rises towards the south-west corner.\"": "#| fig-alt: \"Peta tekanan udara di permukaan laut dari 5 LU sampai 25 LS di sekitar Jawa. Lingkaran tertutup bertekanan rendah terletak di barat daya Jawa, dekat ujung barat pulau itu. Tekanan naik ke arah sudut barat daya.\""
+  "    \"\"\"Number of chunks for a selection given as (first, last + 1) in each dimension.\"\"\"": "    \"\"\"Jumlah chunk untuk pilihan yang dinyatakan sebagai (pertama, terakhir + 1) di setiap dimensi.\"\"\""
+  "    \"\"\"The checksum that Zarr uses for the index.\"\"\"": "    \"\"\"Checksum yang dipakai Zarr untuk indeks.\"\"\""
+  "    \"\"\"Offsets and sizes of the chunks in a shard, as an array.\"\"\"": "    \"\"\"Offset dan ukuran chunk di dalam sebuah shard, sebagai array.\"\"\""
+  "#| fig-alt: \"Bar chart of daily rainfall at Yogyakarta from 2017 to 2020. Wet seasons around the turn of each year alternate with months that are almost dry. The bar of 28 November 2017 is marked.\"": "#| fig-alt: \"Diagram batang curah hujan harian di Yogyakarta dari 2017 sampai 2020. Musim hujan di sekitar pergantian tahun berselang-seling dengan bulan-bulan yang hampir kering. Batang untuk 28 November 2017 diberi tanda.\""
+cells:
+  - n: 0
+    en: "bd04b74d5e48"
+    id: |-
+      ---
+      title: "Bab 9: Isi sebuah Zarr store"
+      glance:
+        build: "pembaca Zarr dengan Python biasa, untuk peta tekanan udara sebuah siklon dari data cuaca per jam selama 80 tahun dan curah hujan empat tahun di satu tempat"
+        needs: "Bab 3 sudah dijalankan, yang menulis data/villages.parquet; sample-data/rain-java.zarr dari repositori; koneksi internet"
+        time: "kurang dari satu menit saat diuji (Windows 11)"
+        level: "Python dan NumPy; byte dan struct seperti di Bab 6"
+      ---
+  - n: 1
+    en: "32e613777cf3"
+    id: |-
+      # Bab 9: Isi sebuah Zarr store
+
+      COG adalah satu file yang memuat satu gambar. Zarr memuat array dengan dimensi sebanyak yang Anda inginkan, sering kali
+      waktu, lintang, dan bujur, dan memotongnya menjadi chunk. Bab ini membaca dua store tanpa pustaka Zarr: satu yang sangat
+      besar di Google Cloud, dan satu yang kecil dari repositori ini. Pada keduanya kita berangkat dari sebuah pertanyaan ke
+      nama file, ke byte, lalu ke angka.
+  - n: 2
+    en: "162698f493cd"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - menemukan file yang memuat waktu dan tempat tertentu, hanya dengan berhitung;
+      - mendekode chunk terkompresi secara manual;
+      - membaca indeks sebuah shard, yaitu file yang memuat banyak chunk;
+      - memperkirakan biaya sebuah pertanyaan dari metadata, sebelum mengajukannya;
+      - mengenali keadaan ketika data yang hilang tampak seperti data yang sebenarnya.
+  - n: 3
+    en: "2cd2b8cb6155"
+    id: |-
+      ## 1. Store adalah kamus
+
+      Zarr store memetakan nama ke byte. Di server web, nama-nama itu berupa path. Tidak ada program server dan tidak ada
+      indeks yang harus dimuat: bila Anda tahu namanya, Anda dapat mengambil byte-nya.
+
+      ERA5 adalah rekonstruksi cuaca seluruh dunia untuk setiap jam sejak 1940, dengan resolusi sekitar 25 km. Google menyimpan
+      salinannya sebagai Zarr (ledger L29). Kita meminta keterangan satu variabel, tekanan udara di permukaan laut.
+  - n: 5
+    en: "74eb693d8c03"
+    id: |-
+      **Lihat dulu sebelum lanjut.** `shape` menghitung jam, lintang, dan bujur. `chunks` menyatakan bahwa setiap jam adalah satu
+      chunk, yang memuat seluruh dunia. `zarr_format` bernilai 2, versi lama format ini, meskipun nama foldernya mengesankan
+      lain. Nama file sebuah chunk adalah posisinya dalam grid chunk, dengan titik di antara angka-angkanya.
+
+      ## 2. Dari tanggal ke file
+
+      Sumbu waktu memiliki keterangannya sendiri. Sumbu itu menghitung jam sejak 1900, dan grid-nya dimulai di kutub utara dan di
+      bujur 0. Pada 30 November 2017 sebuah siklon tropis, Dahlia, berada di selatan Selat Sunda (ledger L30).
+
+      ![Dari sebuah pertanyaan ke nama file.](../assets/illustrations/09-name.id.svg){fig-alt="Tiga kotak. Sebuah tanggal menjadi jumlah jam sejak 1900, dan jumlah itu menjadi nama chunk, 1033608.0.0."}
+  - n: 7
+    en: "3aa6e4b28f60"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Array itu lebih panjang daripada datanya: pemiliknya menyediakan ruang untuk tahun-tahun
+      yang belum terjadi. Chunk untuk tahun 2040 tidak ada, dan bagian 7 menunjukkan bagaimana pembaca menafsirkannya.
+
+      ## 3. Mendekode chunk
+
+      Metadata menyebutkan codec-nya: Blosc, dengan LZ4 di dalamnya dan `shuffle` aktif. Blosc memotong chunk menjadi blok dan
+      mengompresi setiap blok secara terpisah. Header-nya yang 16 byte memberikan ukuran-ukurannya, dan daftar posisi blok
+      menyusul sesudahnya (ledger L31).
+  - n: 9
+    en: "7f9b1aa5d6ae"
+    id: |-
+      LZ4 sendiri cukup kecil untuk ditulis di sini. Keluarannya tersusun dari dua langkah: salin beberapa byte baru, lalu
+      ulangi beberapa byte yang sudah muncul sebelumnya.
+  - n: 12
+    en: "f62943182fbe"
+    id: |-
+      Contains modified Copernicus Climate Change Service information; neither the European Commission nor ECMWF is responsible
+      for any use of it (ledger L29). DI Yogyakarta: BIG.
+
+      ## 4. Berapa biaya pertanyaan lain?
+
+      Peta tadi memerlukan satu permintaan. Metadata sudah cukup untuk menghitung apa yang diperlukan pertanyaan lain mana pun,
+      karena jumlah chunk hanyalah hitungan biasa. Kita menganggap setiap chunk sebesar chunk yang sudah kita ambil.
+  - n: 14
+    en: "745bae37f343"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Satu tempat selama satu tahun memerlukan 8.760 permintaan dan sekitar 19 GB, untuk memakai
+      35 kB. Tidak ada yang salah dengan store itu. Store itu dipotong untuk peta, sedangkan pertanyaan ini tentang waktu.
+      Pilihan chunk menentukan pertanyaan mana yang murah, dan Bab 10 membahas pilihan itu.
+
+      ## 5. Store versi 3, dengan shard
+
+      Repositori ini memiliki store kecilnya sendiri: curah hujan harian untuk Jawa, 2017 sampai 2020, pada grid 0,05 derajat,
+      dipotong dari CHIRPS versi 3 (ledger L32). Store ini memakai Zarr versi 3 dan gagasan yang lebih baru, yaitu **shard**.
+      Kita menyajikannya dari komputer ini, sehingga pembaca bekerja seperti lewat internet.
+  - n: 16
+    en: "bff2f8785a3c"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Satu `zarr.json` menerangkan semua array, karena penulisnya menyalin metadata array-array itu
+      ke tingkat teratas. Ini disebut metadata terkonsolidasi (*consolidated metadata*), dan Bab 11 menunjukkan bagaimana
+      metadata itu menjadi usang.
+
+      Array ini memiliki dua grid. Setiap *file*, yaitu shard, memuat 512 hari untuk seluruh wilayah. Di dalamnya ada *chunk*
+      berukuran 64 hari dan 16 kali 32 piksel, masing-masing dikompresi terpisah. Jadi filenya sedikit, dan pembaca tetap dapat
+      mengambil sebagian kecil dari satu file.
+
+      Posisi dan ukuran setiap chunk ada di akhir shard, sebagai pasangan angka 8 byte yang diikuti checksum 4 byte (ledger
+      L33). Kita hanya meminta byte-byte terakhirnya.
+
+      ![Sebuah shard, dan dua pembacaan untuk menemukan satu chunk di dalamnya. Tidak semua dari 192 chunk digambar.](../assets/illustrations/09-shard.id.svg){fig-alt="Batang panjang berisi chunk dengan indeks di akhirnya. Pembaca mengambil indeksnya dulu, lalu satu chunk saja."}
+  - n: 18
+    en: "2f47bb8467d5"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Chunk yang kosong adalah laut lepas, tempat CHIRPS tidak memiliki nilai. Indeks
+      menyatakannya, dan pembaca melewatinya tanpa permintaan.
+
+      **Di QGIS.** QGIS membuka store ini sebagai raster dengan 1.461 band, satu untuk setiap hari. Untuk satu hari saja, isikan nama
+      `ZARR:"C:/your/folder/sample-data/rain-java.zarr":/rain:331` di **Add Raster Layer**, lengkap dengan tanda kutipnya. Hari 331,
+      dihitung dari 0, adalah 28 November 2017. QGIS tidak menemukan sistem koordinat di store ini, jadi pilih EPSG:4326 sendiri.
+      QGIS juga meninggalkan file berakhiran `.aux.xml` di dalam store: hapus file itu sebelum Anda menerbitkan store-nya
+      (ledger L67).
+
+      ## 6. Empat tahun di satu tempat
+
+      Sekarang pertanyaan yang begitu mahal di bagian 4: satu tempat sepanjang waktu. Tempatnya adalah pusat Yogyakarta. Untuk
+      setiap shard kita mengambil indeksnya, lalu hanya chunk yang memuat piksel ini. Codec di dalamnya kembali Blosc, kali ini
+      dengan Zstandard di dalamnya, sehingga dekoder kita hanya memerlukan dekompresor lain tanpa perubahan apa pun lagi.
+  - n: 21
+    en: "0c032762f079"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Pada 28 November 2017 Yogyakarta diguyur hujan dari badai lain, Cempaka. Banjir dan longsor
+      dilaporkan di ratusan tempat di provinsi ini (ledger L30). Nilai di sini adalah rata-rata untuk piksel seluas sekitar 5
+      kali 5 km dari satelit dan stasiun, dan satu penakar hujan dapat menunjukkan nilai yang jauh lebih tinggi atau jauh lebih
+      rendah.
+
+      Pustaka zarr mengirim lebih sedikit permintaan daripada kita, dan mengambil jauh lebih banyak. Pustaka itu menggabungkan
+      chunk dalam sebuah shard yang berjarak kurang dari satu megabyte menjadi satu permintaan (ledger L34), dan di sini
+      celahnya lebih besar daripada chunk-nya. Untuk server yang jauh, pertukaran itu menguntungkan, dan untuk jalur yang lambat
+      tidak. Bab 10 mengukur pengaturan ini.
+
+      ## 7. Sebuah jebakan: chunk yang hilang bukan galat
+
+      Apa yang terjadi bila sebuah file hilang? Store boleh tidak menulis chunk yang hanya berisi nilai pengisi, sehingga pembaca
+      memperlakukan file yang tidak ada sebagai "semuanya nilai pengisi" (ledger L34). Pembaca tidak dapat mengetahui apakah
+      chunk itu tidak pernah ditulis, atau hilang saat disalin. Kita membuat store kecil curah hujan yang memakai 0 sebagai nilai
+      pengisinya, lalu menghilangkan satu file.
+  - n: 23
+    en: "735a6d3add9b"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Seperempat wilayah terbaca sebagai hari kering di tengah badai. Tiga kebiasaan membantu:
+
+      - pakai NaN sebagai nilai pengisi untuk hasil pengukuran, agar kekosongan tampak seperti kekosongan;
+      - atur `array.read_missing_chunks` ke `False` bila setiap chunk seharusnya ada;
+      - hitung filenya setelah menyalin.
+
+      Shard juga membantu. Di dalam shard, indeks menandai chunk yang kosong, sehingga "kosong" dan "hilang" berbeda di sana.
+
+      ## 8. Kapan Zarr adalah pilihan yang salah
+
+      - **Satu gambar, untuk pengguna program SIG.** COG adalah satu file, dan setiap program SIG membukanya.
+      - **Beberapa angka di tempat yang tersebar.** Tabel dalam Parquet lebih kecil dan memiliki nama, jenis, dan SQL.
+      - **Diska atau layanan yang tidak cocok dengan banyak file.** Tanpa shard, sebuah store dapat berisi jutaan file.
+  - n: 24
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 26
+    en: "046c2da51c12"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | `HTTP Error 404` untuk sebuah chunk | Store tidak menulis chunk kosong, atau namanya salah: versi 2 memakai `5.0.1`, versi 3 `c/5/0/1` | Lihat `zarr_format` dan pemisahnya |
+      | `the index is damaged` | Ukuran indeksnya salah, sering kali karena bentuk chunk dibaca dari grid yang keliru | Grid file ada di `chunk_grid`, grid di dalamnya ada di codec `sharding_indexed` |
+      | Angkanya tidak masuk akal setelah didekode | Shuffle belum dibatalkan, atau jenisnya salah | Lihat codec dan `data_type` |
+      | Peta hujan memiliki persegi panjang kosong yang tegas | Ada chunk yang hilang | Lihat bagian 7 |
+  - n: 27
+    en: "7b7afc4b1534"
+    id: |-
+      ## Berikutnya
+
+      [Bab 10](10-chunks-and-shards.ipynb) menulis store: chunk mana untuk pertanyaan mana, berapa biaya shard, dan cara
+      mengubah keputusan Anda sesudahnya.

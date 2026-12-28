@@ -1,0 +1,271 @@
+# Bab 12, edisi Bahasa Indonesia. Build: python tools/i18n.py build 12
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch12.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 12
+source: en/12-duckdb-spatial.ipynb
+code:
+  "con.sql(\"SET geometry_always_xy = true\")      # longitude first, see Chapter 2": "con.sql(\"SET geometry_always_xy = true\")      # bujur lebih dulu, lihat Bab 2"
+  "#| fig-alt: \"Map of the districts of DI Yogyakarta shaded by the average area of their villages. The small districts of the city, in the centre, are the lightest. The darkest two are in Gunungkidul, in the south-east. Several districts in the hills of the west are also dark, while those on the plain are light.\"": "#| fig-alt: \"Peta kecamatan di DI Yogyakarta yang diwarnai menurut luas rata-rata desanya. Kecamatan kecil di kota, di bagian tengah, berwarna paling terang. Dua yang paling gelap berada di Gunungkidul, di tenggara. Beberapa kecamatan di perbukitan barat juga gelap, sedangkan yang di dataran rendah terang.\""
+  "    is_city = regency == \"Kota Yogyakarta\"             # too small to hold its own label": "    is_city = regency == \"Kota Yogyakarta\"             # terlalu kecil untuk memuat labelnya sendiri"
+  "con.sql(\"SET threads = 8\")                                                 # so that your times can be compared with ours": "con.sql(\"SET threads = 8\")                                                 # agar waktu Anda dapat dibandingkan dengan waktu kami"
+  "    # the villages, cut into cells of `size` degrees; a `whole` cell lies inside one village": "    # desa-desa, dipotong menjadi sel berukuran `size` derajat; sel `whole` terletak di dalam satu desa"
+  "#| fig-alt: \"Map of the villages of DI Yogyakarta shaded by buildings per square kilometre. The city and its surroundings in the centre are darkest. The plain to the south is of medium shade, and the hills in the west and the whole south-east are light.\"": "#| fig-alt: \"Peta desa di DI Yogyakarta yang diwarnai menurut jumlah bangunan per kilometer persegi. Kota dan sekitarnya di bagian tengah berwarna paling gelap. Dataran rendah di selatan berwarna sedang, dan perbukitan di barat serta seluruh bagian tenggara berwarna terang.\""
+  "    # run a query in a small memory, and watch how much goes to the disk": "    # jalankan kueri dengan memori kecil, dan amati berapa banyak yang ditulis ke diska"
+cells:
+  - n: 0
+    en: "e520adf25e5f"
+    id: |-
+      ---
+      title: "Bab 12: SQL spasial dengan DuckDB"
+      glance:
+        build: "kecamatan hasil penggabungan desa, dan 3,5 juta bangunan yang digabungkan dengan desanya, mula-mula dengan cara sederhana, lalu beberapa kali lebih cepat"
+        needs: "Bab 3 sudah dijalankan, yang menulis data/villages.parquet; koneksi internet pada kali pertama, untuk sekitar 30 MB data bangunan"
+        time: "satu sampai dua menit saat diuji (Windows 11)"
+        level: "Python dasar; SQL dijelaskan saat muncul"
+      ---
+  - n: 1
+    en: "f1164d7c6023"
+    id: |-
+      # Bab 12: SQL spasial dengan DuckDB
+
+      Bab ini mengajukan pertanyaan kepada file desa dengan SQL: berapa luas setiap desa, desa mana yang memuat sebuah titik,
+      desa mana yang bersentuhan, dan seperti apa bentuk kecamatan setelah desa-desanya digabungkan. DuckDB membaca file
+      GeoParquet secara langsung, sehingga tidak ada yang perlu diimpor lebih dulu.
+
+      Paruh kedua masuk ke pekerjaan yang lebih berat: 3,5 juta bangunan, dan di desa mana masing-masing berdiri. Kita melihat
+      bagaimana DuckDB mengerjakannya, membuatnya beberapa kali lebih cepat dengan SQL biasa, dan melihat apa yang terjadi
+      ketika memorinya terlalu kecil.
+  - n: 2
+    en: "cb59449890ab"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - menjalankan kueri SQL pada file GeoParquet, tanpa memuatnya ke basis data;
+      - menghitung luas dan jarak dalam meter dari bujur dan lintang;
+      - menemukan poligon yang memuat sebuah titik, dan tetangga sebuah poligon;
+      - menggabungkan poligon, lalu meneruskan hasilnya ke geopandas dan kembali ke GeoParquet;
+      - menggabungkan jutaan titik dengan poligon, membaca rencana kuerinya, dan mempercepatnya dengan grid;
+      - mengenali bangunan yang terhitung dua kali, atau hilang;
+      - mengetahui kueri mana yang tetap berhasil ketika datanya tidak muat di memori.
+  - n: 3
+    en: "70904f4526b1"
+    id: |-
+      **Sebelum menjalankan** bab ini, jalankan [Bab 3](03-inside-geoparquet.ipynb), yang menulis `data/villages.parquet`.
+
+      ## 1. Hubungkan dan lihat
+
+      View memberi file itu nama pendek. View tidak menyimpan data: setiap kueri membaca filenya lagi, dan hanya kolom yang
+      diperlukan.
+  - n: 5
+    en: "fe04b383fbc0"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Kolom `geometry` berjenis `GEOMETRY`, dengan sistem referensi koordinat di sebelahnya.
+      DuckDB memperoleh keduanya dari metadata `geo` di file itu.
+
+      ## 2. Luas
+
+      `GROUP BY` mengumpulkan desa-desa dari setiap kabupaten atau kota, dan fungsi di baris `SELECT` meringkas setiap kelompok.
+      `ST_Area_Spheroid` mengembalikan meter persegi pada elipsoid, sehingga proyeksi peta tidak perlu dipilih.
+  - n: 7
+    en: "e72ca6e8efe2"
+    id: |-
+      File ini juga memiliki kolom luas dari penerbitnya, `LUASWH`. Membandingkan keduanya adalah uji yang murah untuk data dan
+      perhitungannya sekaligus.
+  - n: 9
+    en: "e62938272180"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Selisih sekecil ini berarti `LUASWH` memuat jenis luas yang sama, dalam kilometer persegi
+      pada elipsoid. Bila sumbunya tertukar, keduanya akan jauh berbeda.
+
+      ## 3. Desa mana yang memuat sebuah titik?
+
+      `ST_Contains` menguji poligon terhadap titik. Titiknya adalah titik dari Bab 1, di pusat kota.
+  - n: 11
+    en: "f984beaa3c68"
+    id: |-
+      ## 4. Desa mana yang bersentuhan?
+
+      Menggabungkan tabel dengan dirinya sendiri membandingkan desa satu sama lain. `ST_Intersects` bernilai benar bila dua
+      poligon memiliki setidaknya satu titik bersama, sehingga fungsi ini menemukan tetangga, termasuk yang hanya bertemu di
+      satu sudut.
+
+      ![Kedua uji pada titik di dalam, di atas batas, dan di luar.](../assets/illustrations/12-relations.id.svg){fig-alt="Tiga kotak dengan satu titik. ST_Contains bernilai true hanya untuk titik di dalam. ST_Intersects juga bernilai true untuk titik di atas batas."}
+  - n: 13
+    en: "1903cd23fcee"
+    id: |-
+      Pengelompokannya memakai kode desa di samping namanya, karena ada nama yang berulang:
+  - n: 15
+    en: "749111795bbc"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Penghitungan atau penggabungan apa pun yang hanya memakai nama akan mencampuradukkan
+      desa-desa ini. Pakai kode untuk menggabungkan, dan nama untuk dibaca.
+
+      ## 5. Menggabungkan desa menjadi kecamatan
+
+      `ST_Union_Agg` menggabungkan semua poligon dalam satu kelompok menjadi satu dan menghapus batas di antaranya.
+  - n: 17
+    en: "c2258c5162d1"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Luas totalnya seharusnya sama sebelum dan sesudahnya. Total yang lebih kecil sesudahnya
+      berarti ada desa yang tumpang tindih, karena penggabungan menghitung lahan bersama satu kali saja. Kecamatan yang terdiri
+      atas beberapa bagian mencakup lahan yang terpisah dari bagian lainnya.
+
+      ## 6. Ke geopandas, untuk membuat peta
+
+      DuckDB menghitung dan geopandas menggambar. Geometrinya berpindah di antara keduanya sebagai WKB, bentuk biner standar.
+  - n: 20
+    en: "a87282ac008d"
+    id: |-
+      Batas desa: Badan Informasi Geospasial (BIG). Banyak di antaranya bersifat indikatif (Bab 3).
+
+      ## 7. Kembali ke GeoParquet
+
+      `COPY` menulis hasil kueri ke file. Bila kuerinya memiliki kolom geometri, DuckDB juga menulis metadata GeoParquet.
+      Membaca file itu dengan pustaka lain menunjukkan bahwa metadatanya memang ada.
+  - n: 22
+    en: "ca1f905910c3"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Tanpa opsi tambahan, DuckDB menulis metadata versi 1.0, tanpa batas koordinat untuk
+      geometrinya. Bab 4 menunjukkan apa yang diubah oleh `GEOPARQUET_VERSION 'V2'`.
+
+      ## 8. Semua bangunan di provinsi
+
+      Sejauh ini hanya ada 438 baris. Sekarang kita mengambil semua bangunan Overture Maps di dalam kotak di sekitar DI
+      Yogyakarta. Apakah kita memerlukan garis tepinya? Untuk mencari desa sebuah bangunan, satu titik sudah cukup, dan setiap
+      bangunan sudah memiliki bounding box dalam empat kolom biasa. Jadi kita mengambil kotaknya dan dua atribut, dan membiarkan
+      bentuknya di tempat. Pencarian file yang tepat sama seperti di Bab 1.
+  - n: 24
+    en: "8899edbfd024"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Dengan garis tepinya, permintaan yang sama mengambil 204 MB dalam 55 detik, dibandingkan 32
+      MB dalam 11 detik untuk kotaknya. Kami mencoba keduanya, dan memakai pusat setiap garis tepi yang sebenarnya di samping
+      titik tengah kotaknya: 32 dari 3,5 juta bangunan berpindah desa (ledger L60). Tanyakan lebih dulu kolom mana yang
+      diperlukan pertanyaannya.
+
+      ## 9. Satu penggabungan, 1,5 miliar pasangan
+
+      3,5 juta bangunan dan 438 desa menghasilkan 1,5 miliar pasangan. Kuerinya hanya satu baris:
+  - n: 26
+    en: "3bed10409cf8"
+    id: |-
+      ### Apa kata rencana kueri
+
+      Rencananya menunjukkan **penggabungan spasial** (*spatial join*). DuckDB membuat indeks bounding box dari salah satu sisi
+      ketika kueri dijalankan, dan menguji bentuk persisnya hanya bila sebuah titik jatuh di dalam kotak. Cara ini bekerja untuk
+      satu syarat spasial, dan sisi yang diindeks harus muat di memori (ledger L61). Untuk melihat seberapa besar manfaatnya,
+      kita menyembunyikan syarat itu dari perencana kueri di dalam `CASE`, lalu menjalankan penggabungannya pada setiap bangunan
+      ke-500:
+  - n: 28
+    en: "9822b36a9fd8"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Indeks menyingkirkan hampir semua pasangan. Yang tersisa adalah uji persisnya, beberapa juta
+      kali, dan setiap uji harus memeriksa batas dengan sekitar seribu titik sudut. Indeks yang lebih baik tidak akan membantu.
+      Batas yang lebih pendek akan membantu.
+
+      ## 10. Lebih cepat dengan grid
+
+      Gagasannya: letakkan grid berisi sel-sel kecil di atas desa, dan potong setiap desa menurut selnya. Sebagian besar titik
+      lalu jatuh di sel yang terletak **sepenuhnya di dalam satu desa**. Titik-titik itu tidak perlu diuji sama sekali. Titik
+      lainnya diuji terhadap potongan batas yang pendek, dengan beberapa titik sudut dan bukan seribu. Mencari sel sebuah titik
+      hanyalah pembagian, sehingga penggabungannya sendiri menjadi penggabungan biasa pada dua bilangan bulat.
+
+      ![Sebuah desa rekaan sebelum dan sesudah dipotong.](../assets/illustrations/12-grid.id.svg){fig-alt="Poligon dengan batas panjang, dan poligon yang sama di atas grid. 20 sel sepenuhnya di dalam, dan 30 sel di tepi memuat sepotong pendek batasnya."}
+  - n: 30
+    en: "fe66ce23ebb7"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Sel yang lebih kecil mempercepat penggabungan dan memperlambat pemotongan. Pemotongan cukup
+      dilakukan satu kali: bila selnya disimpan, titik-titik besok hanya memerlukan waktu penggabungan. Pengguna PostGIS mengenal
+      fungsi serupa dengan nama `ST_Subdivide`.
+
+      ### Beberapa bangunan hilang
+
+      Kolom "Lost" tidak nol. Beberapa puluh bangunan di antara dua juta tidak terlihat dalam tabel persentase, dan tidak ada
+      galat yang dilaporkan. Mengapa bisa begitu?
+  - n: 32
+    en: "3bc3f08e7ef6"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Di setiap baris, salah satu dari dua angka terakhir adalah bilangan bulat: titik-titik ini
+      terletak persis pada garis grid kita. Bujur yang sama terus muncul, 110,125; 110,250; 110,375, karena kotaknya dibuat
+      dengan angka 32 bit, meskipun DuckDB menampilkannya dengan 64 bit. Pada bujur ini, angka seperti itu memiliki langkah
+      sekitar 0,8 m, dan di antara garis grid kita hanya kelipatan seperdelapan derajat yang juga merupakan langkah itu.
+      `ST_Contains` bernilai salah untuk titik yang terletak **pada** batas poligon. Itu benar untuk desa, tetapi kita membuat
+      batas baru saat memotong. Solusinya adalah menggeser grid dengan nilai kecil yang tidak bulat, sehingga tidak ada koordinat
+      hasil pembulatan yang terletak pada garis.
+  - n: 34
+    en: "d9cc9d43f5bf"
+    id: |-
+      ## 11. Bangunan yang terhitung dua kali
+
+      Bagaimana bila yang diuji adalah bangunannya, bukan titik tengahnya? `ST_Intersects` tampak wajar: bangunan itu menyentuh
+      desa. Kita memakai kotaknya sebagai persegi panjang.
+  - n: 36
+    en: "c9976453dd5e"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Bangunan yang melintasi batas termasuk dalam dua desa, dan dihitung di keduanya. Jumlah
+      untuk semua desa menjadi terlalu besar, dan hanya perbandingan dengan jumlah bangunan yang berbeda yang menunjukkannya.
+      Sebuah titik berada di paling banyak satu desa, sehingga hitungan menurut titik dapat dijumlahkan.
+
+      Sekarang hasilnya, sebagai peta:
+  - n: 38
+    en: "62ed64aa62cc"
+    id: |-
+      Bangunan: © OpenStreetMap contributors, Microsoft, Google, oleh Overture Maps Foundation, di bawah ODbL (ledger L8). Batas
+      wilayah: BIG.
+
+      ## 12. Jarak
+
+      Penggabungan spasial juga memahami "dalam jarak tertentu". Jarak memerlukan meter, sehingga kedua sisi diproyeksikan lebih
+      dulu ke UTM zona 49 selatan. Dalam derajat, 2.000 akan berarti sesuatu yang sama sekali lain. Berapa banyak bangunan di
+      provinsi ini yang berada dalam jarak 2 km dari bangunan yang disebut rumah sakit di peta?
+  - n: 40
+    en: "04963bd4729f"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Jaraknya adalah garis lurus dan bukan jalan. Jawabannya juga hanya sebaik petanya: sebagian
+      besar bangunan tidak memiliki kelas (jumlahnya tercetak di atas), sehingga rumah sakit yang belum ditandai siapa pun tidak
+      ada di sini. Kami sengaja menyertakan rumah sakit di luar provinsi, karena orang yang tinggal di dekat perbatasan
+      menggunakannya.
+
+      ## 13. Ketika memorinya terlalu kecil
+
+      3,5 juta baris muat di memori laptop mana pun. 2,5 miliar bangunan di seluruh dunia tidak. Kita memperkecil masalahnya, dan
+      sebagai gantinya memperkecil memorinya juga: DuckDB hanya boleh memakai 150 MB. DuckDB lalu dapat menulis hasil antara ke
+      sebuah folder di diska.
+  - n: 42
+    en: "d39955eec404"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Pengurutan dan pengelompokan memakai diska dan selesai. Penggabungan spasial hanya
+      memerlukan memori untuk sisi yang lebih kecil, yaitu desa, dan bangunannya lewat sedikit demi sedikit. Kueri terakhir
+      gagal: `list` menampung semuanya dalam satu nilai. Dokumentasinya menyebutkan fungsi lain sejenis ini, `string_agg`, yang
+      tidak dapat memakai diska (ledger L62). Jalan keluarnya adalah bekerja dalam kelompok yang muat, misalnya satu penggabungan
+      geometri untuk setiap desa, lalu penggabungan atas hasil-hasilnya.
+
+      ## 14. Kapan sebaiknya tidak memakai penggabungan spasial di SQL
+
+      - **Beberapa ratus bentuk:** geopandas mengerjakannya dengan kode yang lebih sedikit.
+      - **Penggabungan yang sama setiap hari dengan poligon yang tetap:** simpan sel dari bagian 10, atau kode desanya sendiri,
+        di tabel bangunan.
+      - **Piksel:** untuk "ketinggian rata-rata per desa", Bab 13 menunjukkan bahwa raster berisi nomor desa adalah alat yang
+        lebih baik.
+      - **Rute dan waktu tempuh:** jarak garis lurus bukan jawabannya.
+
+      ## Titik periksa
+  - n: 44
+    en: "34f049d1558b"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | `run Chapter 3 first` | `data/villages.parquet` tidak ada | Jalankan Bab 3 |
+      | `sensitive to the coordinate axis order` | Pengaturannya belum ada pada koneksi ini | Jalankan `SET geometry_always_xy = true` |
+      | `Table with name ... already exists` | Sel dengan `CREATE TABLE` dijalankan dua kali | Mulai ulang kernel, atau tulis `CREATE OR REPLACE TABLE` |
+      | Penggabungan memakan waktu beberapa menit | Syaratnya menyembunyikan uji spasial, misalnya di dalam `CASE` atau `OR` | Cari `Spatial Join` di hasil `EXPLAIN` |
+      | `Out of Memory Error` | Satu nilai menampung semua baris, seperti pada `list` | Kerjakan per kelompok; atur `temp_directory` untuk selebihnya |
+      | `Relations no longer have fetchone()` | Contoh yang ditulis untuk DuckDB 1.x | Pakai `.fetchall()` atau `.df()` |
+  - n: 45
+    en: "a43abf35e505"
+    id: |-
+      ## Berikutnya
+
+      [Bab 13](13-rasters-as-tables.ipynb) memperlakukan raster sebagai tabel, dan menghitung kemiringan serta statistik desa
+      dengan SQL.

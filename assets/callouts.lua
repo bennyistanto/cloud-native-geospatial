@@ -4,6 +4,7 @@ Turn the chapters' fixed lead-ins into Quarto callout boxes at render time, in b
   At a glance / Sekilas                         -> tip box titled with the lead-in (its list goes inside)
   Learning objectives. / Tujuan pembelajaran.   -> note box titled with the lead-in (its list goes inside)
   Look before moving on. / Lihat dulu ...       -> light box, paragraph kept as written
+  In QGIS. / Di QGIS.                            -> grey box, paragraph kept as written
   Slow cell / Sel lambat                         -> warning box, paragraph kept as written
   Before running / Sebelum menjalankan,
   One extra step on Windows. / Satu langkah ... -> important box, paragraph kept as written
@@ -18,6 +19,7 @@ local TITLED = {
 }
 local KEPT = {
   ["Look before moving on."] = "look", ["Lihat dulu sebelum lanjut."] = "look",
+  ["In QGIS."] = "qgis", ["Di QGIS."] = "qgis",
   ["Slow cell"] = "warning", ["Slow cell:"] = "warning", ["Sel lambat"] = "warning", ["Sel lambat:"] = "warning",
   ["Before running"] = "important", ["Sebelum menjalankan"] = "important",
   ["One extra step on Windows."] = "important", ["Satu langkah tambahan di Windows."] = "important",
@@ -28,8 +30,10 @@ local function lead_in(block)
   return pandoc.utils.stringify(block.content[1])
 end
 
-local function look_box(content)
-  return pandoc.Div(content, pandoc.Attr("", {"callout-look"}))
+local LIGHT = { look = "callout-look", qgis = "callout-qgis" }
+
+local function light_box(class, content)
+  return pandoc.Div(content, pandoc.Attr("", {class}))
 end
 
 function Blocks(blocks)
@@ -50,8 +54,8 @@ function Blocks(blocks)
         i = i + 1
       end
       out:insert((quarto.Callout({type = TITLED[key], title = (key:gsub("%.$", "")), content = content})))
-    elseif key and KEPT[key] == "look" then
-      out:insert(look_box({b}))
+    elseif key and LIGHT[KEPT[key]] then
+      out:insert(light_box(LIGHT[KEPT[key]], {b}))
     elseif key and KEPT[key] then
       out:insert((quarto.Callout({type = KEPT[key], content = {b}, appearance = "simple"})))
     else

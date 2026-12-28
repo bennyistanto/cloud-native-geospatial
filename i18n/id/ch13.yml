@@ -1,0 +1,186 @@
+# Bab 13, edisi Bahasa Indonesia. Build: python tools/i18n.py build 13
+# Review: edit the `id` text; the English of each entry is in i18n/en/ch13.yml under the same n.
+# `en` is the sha1[:12] of the English block; build stops when it no longer matches.
+chapter: 13
+source: en/13-rasters-as-tables.ipynb
+code:
+  "    \"\"\"Register a raster as a relation with the columns row, col and the value.\"\"\"": "    \"\"\"Daftarkan sebuah raster sebagai relasi dengan kolom row, col, dan nilainya.\"\"\""
+  "#| fig-alt: \"Shaded relief of the southern side of Merapi, with the volcano at the top. Six coloured areas show the ground whose water ends at the same pixel: long narrow strips that start on the volcano and spread out to the south-west, south and south-east. A black line follows the water from a point near the summit down the middle strip to the plain.\"": "#| fig-alt: \"Relief berbayang sisi selatan Merapi, dengan gunung api di bagian atas. Enam area berwarna menunjukkan lahan yang airnya berakhir di piksel yang sama: jalur panjang dan sempit yang berawal di gunung lalu menyebar ke barat daya, selatan, dan tenggara. Garis hitam mengikuti aliran air dari satu titik di dekat puncak, menuruni jalur tengah, sampai ke dataran rendah.\""
+cells:
+  - n: 0
+    en: "77d75da511db"
+    id: |-
+      ---
+      title: "Bab 13: Raster sebagai tabel"
+      glance:
+        build: "kemiringan, statistik desa, dan jalur air dari model ketinggian, semuanya dengan SQL dan semuanya diperiksa dengan NumPy"
+        needs: "Bab 3 dan 7 sudah dijalankan, yang menulis data/villages.parquet, data/dem_diy.tif, dan data/landcover_diy.tif"
+        time: "kurang dari satu menit saat diuji (Windows 11)"
+        level: "SQL dengan penggabungan dan pengelompokan; sedikit NumPy"
+      ---
+  - n: 1
+    en: "8a416f97fb93"
+    id: |-
+      # Bab 13: Raster sebagai tabel
+
+      Raster adalah tabel dengan satu baris per piksel: nomor baris, nomor kolom, dan sebuah nilai. Bila ditulis seperti itu,
+      semua yang dapat dilakukan basis data berlaku untuk piksel. Bab ini menghitung kemiringan dengan window function,
+      menggabungkan dua raster dengan resolusi yang berbeda, dan mengikuti air menuruni lereng. Setiap hasil diperiksa dengan
+      NumPy, yang juga menunjukkan di mana SQL adalah alat yang salah.
+  - n: 2
+    en: "d9562a195718"
+    id: |-
+      **Tujuan pembelajaran.** Di akhir bab ini Anda akan dapat:
+
+      - mengubah raster menjadi tabel dan sebaliknya;
+      - menghitung dengan piksel tetangga di SQL, juga bila sebagian tidak ada;
+      - menentukan desa untuk setiap piksel, dengan cepat;
+      - menggabungkan raster yang ukuran pikselnya berbeda;
+      - mengikuti hubungan antarpiksel dengan kueri rekursif, dan dengan penggabungan berulang;
+      - memutuskan antara SQL dan NumPy.
+  - n: 3
+    en: "61012d701dab"
+    id: |-
+      ## 1. Dari grid ke tabel
+
+      Model ketinggian dari Bab 7 mencakup provinsi dengan piksel 1 detik busur, sekitar 30 m. DuckDB membaca array NumPy yang
+      didaftarkan dengan sebuah nama, sehingga langkah menuju tabel cukup pendek.
+
+      ![Piksel yang sama sebagai array dan sebagai tabel.](../assets/illustrations/13-grid-table.id.svg){fig-alt="Grid berisi sembilan ketinggian di samping tabel dengan kolom row, col, dan height. Piksel di tengah dan barisnya di tabel ditandai."}
+  - n: 5
+    en: "b196550adbfc"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Posisinya sekarang menjadi data. File raster tidak menyimpannya, karena posisi mengikuti
+      dari urutan piksel. Apakah tabel memerlukan lebih banyak ruang di diska?
+  - n: 7
+    en: "a061958cbe58"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Kedua kolom posisi hampir tidak memerlukan ruang, karena angka yang berulang atau berurutan
+      terkompresi menjadi sangat kecil. Urutannya berpengaruh seperti di Bab 4: bila diurutkan menurut baris, jendela berukuran
+      256 kali 256 piksel menyentuh setiap row group yang memuat baris-barisnya. Bila diurutkan dalam blok, hanya beberapa yang
+      disentuh. Inilah gagasan raster berblok, dalam Parquet.
+
+      ## 2. Tetangga: kemiringan
+
+      Kemiringan memerlukan piksel di kiri, kanan, atas, dan bawah. `lag` dan `lead` mengembalikan baris sebelum dan sesudahnya,
+      dalam urutan dan partisi yang Anda pilih. Tinggi satu piksel sekitar 31 m, dan lebarnya menyusut menurut kosinus lintang,
+      sehingga lebarnya dihitung untuk setiap baris.
+  - n: 9
+    en: "0e7603d87d43"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Jawabannya sama. NumPy lebih cepat karena sudah tahu di mana tetangganya. SQL harus
+      mengurutkan pikselnya lebih dulu, dua kali.
+
+      ### Tetangga yang bukan tetangga
+
+      Tabel dapat tidak memuat baris tertentu, dan itu tampak menarik: untuk apa menyimpan piksel laut? Kita membuang piksel dengan
+      ketinggian 0 atau kurang dan menghitung kemiringan yang sama.
+
+      ![Dua cara menanyakan tetangga, ketika piksel laut tidak ada.](../assets/illustrations/13-gap.id.svg){fig-alt="Dua profil dengan celah. lag melompati celah ke pantai seberang. Rentang pada nomor kolom tidak menemukan apa pun dan menghasilkan NULL."}
+  - n: 11
+    en: "3cdba651c831"
+    id: |-
+      **Lihat dulu sebelum lanjut.** `lag` berarti "**baris tabel** sebelumnya", di mana pun baris itu berada. Bila ada celah,
+      yang diambil adalah piksel dari sisi seberangnya, dan tidak ada galat yang memberi tahu Anda.
+      `RANGE BETWEEN 1 PRECEDING AND 1 PRECEDING` berarti "piksel yang nomornya kurang satu", dan tidak memberikan apa pun bila piksel itu tidak ada (ledger
+      L43). Pakai cara ini setiap kali ada kemungkinan piksel tidak lengkap.
+
+      ## 3. Piksel ini berada di desa mana?
+
+      Statistik per desa memerlukan desa untuk setiap piksel. Dalam SQL, itu adalah penggabungan antara titik dan poligon. Batas
+      desanya rinci, rata-rata 1.003 titik, dan menguji sebuah titik terhadap batas memakan waktu untuk setiap titik batas itu.
+      Jadi kita memotong poligonnya lebih dulu menjadi potongan kecil, masing-masing dengan paling banyak 64 titik.
+  - n: 13
+    en: "039c46e1dee8"
+    id: |-
+      Rasterisasi adalah cara yang lazim: tuliskan nomor desa ke dalam grid, lalu hitung menurut nomornya. Kita melakukannya
+      dengan rasterio dan NumPy, lalu membandingkan ketinggian rata-rata setiap desa.
+  - n: 15
+    en: "cee07d0ee723"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Dua metode yang sangat berbeda memberikan hasil yang sama, sehingga keduanya dapat dipercaya.
+      Rasterisasi lebih cepat untuk satu raster. Tabel `zone` baru bermanfaat belakangan: tabel itu menghubungkan piksel dengan
+      desa untuk raster apa pun pada grid ini, dengan penggabungan biasa dan tanpa geometri.
+
+      ## 4. Dua raster dengan piksel yang berbeda
+
+      Di bagian mana provinsi ini ada lahan terbangun di tanah yang curam? Peta tutupan lahan memiliki piksel 10 m, dan model
+      ketinggian 30 m. Dalam SQL tidak diperlukan langkah resampling. Kita menghitung piksel ketinggian tempat setiap piksel
+      tutupan lahan berada, lalu mengelompokkan menurut piksel itu.
+  - n: 17
+    en: "0cd3b195013d"
+    id: |-
+      Ketinggian: Copernicus DEM. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European
+      Union and ESA; all rights reserved (ledger L11). Tutupan lahan: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data
+      (2021) processed by ESA WorldCover consortium (ledger L25). Batas desa: BIG.
+
+      **Lihat dulu sebelum lanjut.** Satu kueri menggabungkan dua raster, kemiringan, dan sekumpulan poligon, dan setiap
+      penggabungan menyatakan bagaimana bagian-bagiannya berhubungan. Bacalah angkanya dengan hati-hati: model ketinggian ini
+      mencakup bangunan dan pohon (ledger L10), sehingga atap dan tepi pepohonan menambahkan kemiringannya sendiri.
+
+      ## 5. Mengikuti air
+
+      Secara kasar, air mengalir ke tetangga yang paling rendah. Jadi setiap piksel menunjuk ke satu piksel lain, dan raster
+      menjadi sebuah jaringan. Kita mengambil sisi selatan Merapi dan menyimpan, untuk setiap piksel, tetangga dengan turunan
+      paling curam.
+  - n: 19
+    en: "3dc3d1e38a84"
+    id: |-
+      **Lihat dulu sebelum lanjut.** Bila dua tetangga sama curamnya, kueri mengambil yang nomornya paling besar. Tanpa aturan
+      seperti itu DuckDB mengambil salah satu, dan dua eksekusi dapat memberikan jalur yang berbeda.
+
+      Kueri rekursif dimulai dari satu baris dan menggabungkan lagi dan lagi sampai tidak ada yang baru (ledger L43). Kueri itu
+      berhenti di sebuah **cekungan** (*pit*), yaitu piksel tanpa tetangga yang lebih rendah. Model ketinggian memiliki banyak
+      cekungan: derau, pohon, dan jembatan menutup lembah. Program hidrologi mengisinya lebih dulu.
+
+      Perbaikan kecil sudah cukup di sini. Dari sebuah cekungan kita mengizinkan lompatan ke piksel lebih rendah yang terdekat
+      dalam jarak 10 piksel. Lalu kita mengajukan pertanyaan yang lebih sulit: di mana air dari **setiap** piksel berakhir?
+      Mengikuti 720.000 jalur selangkah demi selangkah itu lambat. Namun bila setiap piksel mengetahui piksel berikutnya,
+      penggabungan tabel dengan dirinya sendiri memberikan piksel dua langkah di depannya. Bila diulang, hasilnya empat langkah,
+      lalu delapan.
+
+      ![Setiap penggabungan menggandakan panjang lompatannya.](../assets/illustrations/13-doubling.id.svg){fig-alt="Empat baris titik dengan panah 1, 2, 4, dan 8 langkah, dari sebuah piksel ke cekungannya."}
+  - n: 22
+    en: "99bf86ce1fe8"
+    id: |-
+      Ketinggian: Copernicus DEM (ledger L11).
+
+      **Lihat dulu sebelum lanjut.** Tidak satu pun dari titik akhir ini adalah muara sungai. Di tepi jendela data kita berakhir,
+      dan di dalamnya titik akhir adalah cekungan yang tidak dapat ditinggalkan dengan lompatan 10 piksel. Kajian yang
+      sesungguhnya memakai seluruh daerah aliran sungai dan pengisian cekungan yang semestinya. Yang ditunjukkan contoh ini adalah
+      metodenya: menggabungkan tabel dengan dirinya sendiri melipatduakan jangkauan setiap kali, sehingga seribu langkah
+      memerlukan sepuluh penggabungan. Cara ini berlaku untuk jaringan apa pun, misalnya jalan atau pipa.
+
+      ## 6. SQL atau NumPy?
+  - n: 24
+    en: "7460192ac215"
+    id: |-
+      - **NumPy** untuk apa pun yang melihat tetangga: kemiringan, filter, statistik fokal. Array mengetahui posisinya, sedangkan
+        tabel harus mencarinya.
+      - **SQL** bila piksel bertemu data lain: desa, raster kedua, tabel harga atau penduduk. Juga bila rasternya lebih besar
+        daripada memori, karena DuckDB dapat memakai diska, dan bila hanya sebagian piksel yang penting.
+      - **Bukan sebagai format penyimpanan.** Tabel piksel tidak memiliki overview dan warna, dan program SIG tidak menampilkannya
+        sebagai citra. Simpan COG-nya, dan buat tabelnya saat diperlukan.
+  - n: 25
+    en: "0280347707ec"
+    id: |-
+      ## Titik periksa
+  - n: 27
+    en: "6d8f9dd453c6"
+    id: |-
+      ## Pemecahan masalah
+
+      | Gejala | Penyebab | Perbaikan |
+      |---|---|---|
+      | `data/dem_diy.tif is missing` | Bab 7 belum dijalankan | Jalankan Bab 3 dan 7 |
+      | Nilai di sebelah piksel yang tidak ada salah | `lag` dan `lead` melompati celah | `RANGE BETWEEN 1 PRECEDING AND 1 PRECEDING` |
+      | Penggabungan piksel dan poligon lambat | Poligonnya memiliki banyak titik | `ST_Subdivide` lebih dulu |
+      | Kueri rekursif tidak pernah selesai | Hubungannya membentuk lingkaran | Ikuti hanya hubungan yang benar-benar menurun, atau batasi jumlah langkahnya |
+      | `Out of Memory Error` | Memori komputer tinggal sedikit | `SET memory_limit = '4GB'`, agar DuckDB memakai diska |
+  - n: 28
+    en: "892a8a1d21ae"
+    id: |-
+      ## Berikutnya
+
+      [Bab 14](14-what-changed.ipynb) membandingkan dua versi dataset yang sama, bangunan demi bangunan, tanpa mengunduh salah
+      satunya.

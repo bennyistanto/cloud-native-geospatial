@@ -1,0 +1,4 @@
+# What demo/build.py needs. The versions are the ones it was tested with.
+duckdb==2.0.1
+numpy
+rasterio==1.5.0

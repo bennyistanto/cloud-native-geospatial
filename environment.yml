@@ -1,15 +1,38 @@
 # Environment for running the chapters. Create it with:  conda env create -f environment.yml
-# (or mamba / micromamba). Add the packages your own chapters need, and record the versions you tested.
-# The example chapter was run on Windows 11 with Python 3.14, pandas 3.1.1 and matplotlib 3.11.2.
-name: tutorial
+# (or mamba / micromamba).
+# Chapters 1 to 20 were run on Windows 11 with Python 3.14.10, DuckDB 2.0.1, GDAL 3.12.3, geopandas 1.2.0,
+# pyarrow 26.0.1, shapely 2.2.0, rasterio 1.5.0, pandas 3.1.1 and matplotlib 3.11.2, in a larger environment.
+# On 27 December 2026 a new environment from this file, on Windows 11, also ran all 20 English chapters without errors,
+# with Python 3.15.3, GDAL 3.13.4 and otherwise the same or newer versions.
+name: cloud-native-geospatial
 channels:
   - conda-forge
 dependencies:
   - python>=3.11
-  - pandas
+  # Vector and SQL
+  - python-duckdb>=2.0          # downloads its spatial and httpfs extensions on first INSTALL
+  - geopandas
+  - pyarrow
+  # Raster
+  - gdal
+  - rasterio
+  - xarray
+  - zarr
+  - netcdf4
+  - h5py
+  - fsspec
+  - aiohttp                    # lets fsspec and zarr read over HTTP
+  # STAC
+  - pystac
+  - pystac-client
+  - odc-stac
+  - stac-geoparquet
+  - deltalake=1.5              # needed by stac-geoparquet; the 1.6.2 to 1.7.0 builds checked fail to unpack on Windows
+  # Figures and notebooks
   - matplotlib
-  - pyyaml
   - jupyterlab
   - ipykernel
+  - ipywidgets                 # DuckDB needs it to change its progress bar setting in Jupyter
   - nbformat
   - nbclient
+  - pyyaml
