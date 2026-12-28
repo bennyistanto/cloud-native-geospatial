@@ -12,12 +12,6 @@ Read the part of the file you need, not the whole file
 
 ![The middle of DI Yogyakarta, 92 by 27 km, cut into the blocks in which the elevation file of Chapter 7 is stored. To draw the city of Yogyakarta, a reader fetches the four blocks in colour and leaves the rest. The dots are 1,974,648 buildings, 568,398 of them in the four blocks (ledger L68).](../assets/hero/hero.webp){.hero fig-alt="A wide shaded relief map in light grey, with hills on the left and right and a plain in the middle, cut by white lines into square blocks. Four blocks in the middle are in colour, framed in dark blue: green lowland, covered with orange and red where buildings stand close together."}
 
-::: {.callout-note}
-## In preparation
-
-All 20 chapters are written in English and Indonesian, and under review.
-:::
-
 Working with spatial data often starts with a download: a whole Shapefile, a whole GeoTIFF, a whole year of netCDF,
 to use a small part of it. This tutorial takes the same kinds of data to formats that can be read in parts, over the
 network, from where they are stored: GeoParquet for vector data, Cloud Optimized GeoTIFF (COG) for rasters, Zarr for

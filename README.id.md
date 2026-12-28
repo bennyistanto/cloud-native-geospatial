@@ -1,8 +1,8 @@
 # Geospasial Cloud-Native: GeoParquet, COG, Zarr, dan STAC dengan DuckDB
 
 <!-- working-repo -->
-> Ini adalah repositori kerja. Versi terbitnya akan tersedia di <https://osgeo.id/cloud-native-geospatial/>, dari
-> sumber di <https://github.com/osgeoid/cloud-native-geospatial>.
+> Ini adalah repositori kerja. Versi terbitnya dirender di <https://osgeo.id/cloud-native-geospatial/id/> dari sumber di
+> <https://github.com/osgeoid/cloud-native-geospatial>, tempat issue dan pull request diajukan.
 <!-- /working-repo -->
 
 Tutorial dari [OSGeo Indonesia](https://osgeo.id/) tentang membaca peta dan citra satelit langsung di tempat penyimpanannya,
@@ -10,12 +10,12 @@ tanpa mengunduh seluruh file. Tutorial ini memindahkan data Yogyakarta ke GeoPar
 membuka setiap format langsung dari byte-nya, mengukur biaya setiap pilihan bagi pembaca, mengolah tabelnya dengan DuckDB,
 dan berakhir pada peta daring tanpa server. English: [README.md](README.md).
 
-**Tutorial ini akan tersedia di [osgeo.id/cloud-native-geospatial](https://osgeo.id/cloud-native-geospatial/id/)**, dalam bahasa
+**Baca di [osgeo.id/cloud-native-geospatial](https://osgeo.id/cloud-native-geospatial/id/)**, dalam bahasa
 Indonesia dan bahasa Inggris, bersama [peta daringnya](https://osgeo.id/cloud-native-geospatial/demo/?lang=id).
 
 ![Bagian tengah DI Yogyakarta, 92 kali 27 km, dipotong menjadi blok-blok tempat file elevasi dari Bab 7 disimpan. Untuk menggambar Kota Yogyakarta, pembaca mengambil empat blok yang berwarna dan membiarkan sisanya. Titik-titiknya adalah 1.974.648 bangunan, 568.398 di antaranya di keempat blok itu.](assets/hero/hero.webp)
 
-**Sedang disiapkan**: ke-20 bab dalam enam bagian sudah ditulis dalam kedua bahasa, dan sedang ditinjau. Masing-masing adalah
+**Kedua edisi sudah lengkap**: 20 bab dalam enam bagian, dalam bahasa Indonesia dan bahasa Inggris. Masing-masing adalah
 notebook yang sudah dijalankan, dalam sekitar tiga menit atau kurang saat diuji:
 
 | Bagian | | Bab | English |

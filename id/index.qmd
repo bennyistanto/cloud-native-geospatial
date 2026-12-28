@@ -12,12 +12,6 @@ Baca bagian file yang Anda perlukan, bukan seluruh filenya
 
 ![Bagian tengah DI Yogyakarta, 92 kali 27 km, dipotong menjadi blok-blok tempat file elevasi dari Bab 7 disimpan. Untuk menggambar Kota Yogyakarta, pembaca mengambil empat blok yang berwarna dan membiarkan sisanya. Titik-titiknya adalah 1.974.648 bangunan, 568.398 di antaranya di keempat blok itu (ledger L68).](../assets/hero/hero.webp){.hero fig-alt="Peta relief lebar berwarna abu-abu muda, dengan perbukitan di kiri dan kanan serta dataran di tengah, dipotong garis putih menjadi blok persegi. Empat blok di tengah berwarna dan berbingkai biru tua: dataran rendah hijau, tertutup oranye dan merah di tempat bangunan berdesakan."}
 
-::: {.callout-note}
-## Sedang disiapkan
-
-Ke-20 bab sudah ditulis dalam bahasa Inggris dan bahasa Indonesia, dan sedang ditinjau.
-:::
-
 Pekerjaan dengan data spasial sering dimulai dengan mengunduh: satu Shapefile utuh, satu GeoTIFF utuh, atau netCDF
 untuk setahun penuh, padahal yang dipakai hanya sebagian kecil. Tutorial ini memindahkan jenis data yang sama ke format
 yang dapat dibaca sebagian, lewat jaringan, langsung dari tempat penyimpanannya: GeoParquet untuk data vektor, Cloud

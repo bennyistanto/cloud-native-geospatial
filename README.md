@@ -1,8 +1,8 @@
 # Cloud-Native Geospatial: GeoParquet, COG, Zarr and STAC with DuckDB
 
 <!-- working-repo -->
-> This is the working repository. The published version will be at <https://osgeo.id/cloud-native-geospatial/>, from
-> the source at <https://github.com/osgeoid/cloud-native-geospatial>.
+> This is the working repository. The published version is rendered at <https://osgeo.id/cloud-native-geospatial/en/>
+> from the source at <https://github.com/osgeoid/cloud-native-geospatial>, where issues and pull requests go.
 <!-- /working-repo -->
 
 A tutorial by [OSGeo Indonesia](https://osgeo.id/) about reading maps and satellite images where they are stored, without
@@ -10,12 +10,12 @@ downloading whole files. It takes data about Yogyakarta to GeoParquet, Cloud Opt
 format by hand, measures what every choice costs a reader, queries the tables with DuckDB, and ends in a live map with no
 server. Bahasa Indonesia: [README.id.md](README.id.md).
 
-**It will be at [osgeo.id/cloud-native-geospatial](https://osgeo.id/cloud-native-geospatial/)**, in English and Bahasa
+**Read it at [osgeo.id/cloud-native-geospatial](https://osgeo.id/cloud-native-geospatial/)**, in English and Bahasa
 Indonesia, with the [live map](https://osgeo.id/cloud-native-geospatial/demo/).
 
 ![The middle of DI Yogyakarta, 92 by 27 km, cut into the blocks in which the elevation file of Chapter 7 is stored. To draw the city of Yogyakarta, a reader fetches the four blocks in colour and leaves the rest. The dots are 1,974,648 buildings, 568,398 of them in the four blocks.](assets/hero/hero.webp)
 
-**In preparation**: all 20 chapters in six parts are written in both languages, and under review. Each is an executed
+**Both editions are complete**: 20 chapters in six parts, in English and Bahasa Indonesia. Each is an executed
 notebook that ran in about three minutes or less when tested:
 
 | Part | | Chapter | Bahasa Indonesia |
