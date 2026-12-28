@@ -27,7 +27,7 @@ cells:
       Chapter 16 cut the villages into 89 vector tiles and left them in a table. A browser needs them one by one, by address. The old answers are a tile server that runs all day, or a folder with thousands of small files. PMTiles is a third answer:
       **one file** that holds all tiles, with a directory in front. The browser asks for byte ranges, as with every other format in this tutorial. In this chapter you build the file, read it by hand, and put a map on it.
   - n: 2
-    en: "0f3a282f5db3"
+    en: "7e0813877515"
     text: |-
       **Learning objectives.** By the end of this chapter you will be able to:
 
@@ -35,26 +35,26 @@ cells:
       - write a PMTiles file from tiles in a table;
       - build a MapLibre page with data-driven colours, a filter and a popup;
       - change the numbers on a map without cutting the tiles again;
-      - avoid counting features on the screen, and other traps.
+      - avoid counting features on the screen, and other mistakes.
   - n: 3
-    en: "3cafe7ecad3d"
+    en: "04a93f313c94"
     text: |-
-      ## 1. One number for every tile
+      ## 1. Tile numbers
 
       A tile has three numbers: zoom, column, row. PMTiles turns them into one, the **tile ID**. It counts all tiles of the lower zooms first, and then follows the Hilbert curve that sorted our buildings in Chapter 4 (ledger L54). Neighbours on the map become neighbours in the file.
   - n: 6
-    en: "612de805052d"
+    en: "3ed2ff28e302"
     text: |-
-      ## 2. The file
+      ## 2. The PMTiles file
 
       A PMTiles file has five parts: a header of 127 bytes, a root directory, metadata as JSON, leaf directories for large files, and the tiles. The specification requires that header and root directory fit into the first 16,384 bytes (ledger L54). So one read of that size
       always tells a reader where to go next. The writer is in `demo/pmtiles.py`, about 60 lines of plain Python.
 
       ![The parts of a small PMTiles file, and the two requests that bring a tile. Not to scale.](../assets/illustrations/19-pmtiles.en.svg){fig-alt="A bar with header, root directory, metadata and tiles. The first request covers the front of the file, and the second fetches one tile."}
   - n: 8
-    en: "cc5902dc9f82"
+    en: "487874bc0159"
     text: |-
-      ### Read it by hand
+      ### Decode the file
 
       Nobody should trust a file that only its own writer has read. We decode the header and the directory from the bytes. A directory is four lists, one after the other: steps between tile IDs, run lengths, sizes, and positions. Small numbers
       take one byte, larger ones two or more.
@@ -69,25 +69,25 @@ cells:
 
       A screen shows a handful of tiles. We play the browser, and ask for the tiles of a first view at zoom 9 and of a close view at zoom 12, from a server with a delay of 50 milliseconds. For comparison, the same villages as whole files.
   - n: 14
-    en: "ab0bfcddb597"
+    en: "7e272750d7db"
     text: |-
       **Look before moving on.** For 438 villages the whole GeoParquet file is even smaller than the first view, and for a small, simple layer a single file is a fair choice. The difference is what happens next: a view of PMTiles would cost about the same with the villages of the whole country, because a screen has a fixed number of tiles. A whole file grows with the data.
 
-      ### A server that does not know ranges
+      ### Servers without range support
 
       Everything depends on the server's answer to "bytes 0 to 16383, please". Python's own small web server does not know the question:
   - n: 16
-    en: "2e78b2b421ca"
+    en: "a6a0c5168800"
     text: |-
       **Look before moving on.** Status 206 means "here is the part". Status 200 means "here is everything", and it is not an error: a careless reader would take the first bytes and fetch the whole file again for each tile. Test the server with one `Range` request before you publish. GitHub Pages answers with 206 (ledger L2).
 
-      ## 4. The page
+      ## 4. The web page
 
       Now the map. MapLibre GL JS draws vector tiles in the browser. We copy the library beside our page, so that visitors contact no other server; `demo/build.py` checks each file against a known checksum. Since version 6 MapLibre comes only as a JavaScript module, which is why the page uses `import` (ledger L55).
 
       The page below is complete. Read it once, and then the notes under it.
   - n: 18
-    en: "7cbb464f0277"
+    en: "174f829932c3"
     text: |-
       1. `addProtocol` teaches MapLibre addresses that begin with `pmtiles://`. The library behind it does what section 2 did by hand.
       2. `promoteId` makes the village code the identity of each feature (ledger L55).
@@ -96,15 +96,15 @@ cells:
       5. A filter is an expression too. It decides which features are drawn, without a new request.
       6. `setText` shows the words as plain text. Never put attribute values into a page with `setHTML` unless you wrote them yourself: a name in a data file could contain code.
 
-      ## 5. New numbers on old tiles
+      ## 5. Join new values to existing tiles
 
-      The usual way to colour a map is to write the numbers into the tiles. When a number changes, all tiles must be cut again. Here the tiles hold only shapes and codes. The numbers travel in a small file, and the browser joins them by the code. For numbers that change every day, such as rain, only this file has to change.
+      The usual way to colour a map is to write the numbers into the tiles. When a number changes, all tiles must be cut again. Here the tiles hold only shapes and codes. The numbers are sent in a small file, and the browser joins them by the code. For numbers that change every day, such as rain, only this file has to change.
 
-      ![Shapes and numbers travel apart and meet in the browser.](../assets/illustrations/19-join.en.svg){fig-alt="Three areas with the codes A, B and C, a table with a number for each code, and the same areas coloured by the numbers."}
+      ![Shapes and numbers are sent separately and joined in the browser.](../assets/illustrations/19-join.en.svg){fig-alt="Three areas with the codes A, B and C, a table with a number for each code, and the same areas coloured by the numbers."}
   - n: 20
-    en: "038e654033d0"
+    en: "797aa4dce1d0"
     text: |-
-      **Look before moving on.** There is a price: such joined numbers work in colours and other paint settings, but not in filters (ledger L55). The regency can be filtered here because it is inside the tiles. A slider for the height would need the height in the tiles, and the full map does it that way.
+      **Look before moving on.** There is a limitation: such joined numbers work in colours and other paint settings, but not in filters (ledger L55). The regency can be filtered here because it is inside the tiles. A slider for the height would need the height in the tiles, and the full map does it that way.
 
       Look at your map. Open a terminal in the folder of the tutorial, start the small server that knows ranges, and open the address in a browser. A double click on `index.html` does not work, because browsers do not let a page read other files from the disk.
 
@@ -114,15 +114,15 @@ cells:
 
       Then open <http://127.0.0.1:8000/>.
 
-      ## 6. Do not count what you see
+      ## 6. Counting features on the screen
 
-      The browser can tell which features are on the screen, with `queryRenderedFeatures`. It is tempting to count them for a label such as "438 villages in view". But a village that lies on a tile border exists once in every tile that it touches.
+      The browser can tell which features are on the screen, with `queryRenderedFeatures`. You could count them for a label such as "438 villages in view". But a village that lies on a tile border exists once in every tile that it touches.
   - n: 22
-    en: "99ca657870e7"
+    en: "0f6c7f1fe2fc"
     text: |-
       **Look before moving on.** At low zooms the count is right, so a quick test passes. The error grows as people zoom in. On the page of section 4, filtered to Sleman and at zoom 11.7, `queryRenderedFeatures` gave us 105 features for 75 villages. The documentation of the function warns of this too. Count codes instead of features, and never sum areas from tiles: they are cut and simplified for drawing (ledger L55). For numbers, ask the GeoParquet file.
 
-      **In QGIS.** **Add Vector Layer** also opens `data/map/villages.pmtiles`, and shows the same trap: 832 features for
+      **In QGIS.** **Add Vector Layer** also opens `data/map/villages.pmtiles`, and has the same problem: 832 features for
       438 villages, cut at the edges of the tiles (ledger L67). Open it to inspect the tiles, and use `data/villages.parquet` for
       analysis.
 

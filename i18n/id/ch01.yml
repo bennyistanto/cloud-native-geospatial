@@ -131,7 +131,7 @@ cells:
       Overture menyimpan bounding box setiap bangunan di kolom `bbox`, sehingga nilai-nilai ini memberikan wilayah yang
       dicakup setiap row group, dan menunjukkan row group mana yang memuat titik itu.
   - n: 24
-    en: "d8486a15a361"
+    en: "45e3a5f08e9c"
     id: |-
       Bangunan: Overture Maps Foundation, © OpenStreetMap contributors dan sumber lain, di bawah Open Database License
       (ledger L8).
@@ -140,7 +140,7 @@ cells:
       seluruh file. File ini diurutkan sehingga yang bertetangga disimpan bersama. Tanpa urutan itu, bangunan di sekitar satu
       titik akan tersebar di banyak row group, dan untuk membacanya jauh lebih banyak isi file yang harus diambil.
 
-      ## 5. Apa yang dibaca, dan di mana letaknya dalam file
+      ## 5. Apa yang dibaca dari setiap file
 
       Tabel menyandingkan ketiga pembacaan, dan gambar menunjukkan letaknya di dalam setiap file.
   - n: 27
@@ -150,21 +150,20 @@ cells:
       selebar 0,4% agar terlihat. Kedua pembaca melakukan dua hal yang sama: membaca indeks, lalu membaca apa yang ditunjuk
       indeks itu. COG menyimpan indeksnya di awal, dan Parquet di akhir.
   - n: 28
-    en: "36a27dd4ac08"
+    en: "bf2c1bcf6721"
     id: |-
       ## 6. Biaya sebuah permintaan
 
       Sejauh ini kita menghitung byte. Namun Anda menunggu dalam detik, dan sebuah permintaan memakan waktu meskipun hanya
-      mengambil satu byte: pertanyaannya harus sampai ke server, di sini di Frankfurt, Jerman (Amazon menyebut tempat itu
+      mengambil satu byte: permintaannya harus sampai ke server, di sini di Frankfurt, Jerman (Amazon menyebut tempat itu
       `eu-central-1`), dan jawabannya harus kembali. Untuk mengukurnya kita memerlukan klien kecil yang membiarkan koneksinya
       tetap terbuka, seperti yang dilakukan pustaka yang baik.
   - n: 30
-    en: "df615d99a19e"
+    en: "b3f0c502ec57"
     id: |-
       **Lihat dulu sebelum lanjut.** Membuka koneksi yang aman saja sudah memerlukan beberapa kali pulang-pergi, sebelum
       pertanyaan pertama. HTTP/1.1 membiarkan koneksi tetap terbuka kecuali diminta lain (ledger L63), tetapi program harus
-      memanfaatkannya. Skrip yang membuka koneksi baru untuk setiap pembacaan membayar biaya yang lebih tinggi itu setiap
-      kali. `RangeFile` di bagian 4 adalah skrip semacam itu.
+      memanfaatkannya. Skrip yang membuka koneksi baru untuk setiap pembacaan menanggung jeda yang lebih lama itu setiap kali. `RangeFile` di bagian 4 adalah skrip semacam itu.
 
       Sekarang potongan yang lebih besar, pada satu koneksi yang sudah terbuka. Setiap ukuran diambil lima kali dari tempat
       yang berbeda, dan kita memakai nilai tengahnya. Jeda dihitung dari ukuran yang kecil dan kecepatan dari yang terbesar,
@@ -187,7 +186,7 @@ cells:
       berukuran 50 kB yang berjarak 1 MB satu sama lain, persis seperti yang dituntut oleh file dengan urutan buruk. Ada tiga
       cara untuk mendapatkannya, dan cara keempat: ambil seluruh file.
   - n: 35
-    en: "1c53af3c3ebb"
+    en: "a6a8f222e780"
     id: |-
       **Lihat dulu sebelum lanjut.** Bandingkan dua kolom terakhir. Modelnya sederhana dan jaringan yang sebenarnya tidak
       pernah tenang, jadi jangan berharap angkanya sama. Model ini sudah cukup baik bila mengurutkan rencana-rencana itu
@@ -198,9 +197,9 @@ cells:
 
       **Kapan membaca melewati celah.** Dua potongan dengan celah di antaranya dapat diambil dengan dua permintaan, atau
       dengan satu permintaan yang ikut mengambil byte yang tidak berguna. Satu permintaan lebih cepat selama melewati celah itu
-      lebih singkat daripada mengajukan pertanyaan baru: `celah < jeda × kecepatan`. Pembaca yang baik melakukannya sendiri.
+      lebih singkat daripada mengajukan pertanyaan baru: `celah < jeda × kecepatan`. Pustaka zarr melakukannya di dalam sebuah shard, untuk celah hingga 1 MiB (ledger L34).
 
-      **Berapa permintaan yang terlalu banyak.** Aturan kedua adalah jebakan di bab ini. Persentase file yang Anda ambil tidak
+      **Berapa permintaan yang terlalu banyak.** Persentase file yang Anda ambil tidak
       banyak menjelaskan waktunya:
   - n: 37
     en: "c2e2cfcdbed3"
@@ -227,9 +226,9 @@ cells:
       Jeda ditentukan oleh jarak antara Anda dan server. Program di pusat data yang sama menunggu jauh lebih singkat, sehingga
       potongan terbaik baginya lebih kecil. Untuk pembaca yang jauh, buatlah potongannya lebih besar.
   - n: 40
-    en: "8469e1f06736"
+    en: "b1cdcf56bc7e"
     id: |-
-      ## 7. Kapan cara ini membantu, dan kapan tidak
+      ## 7. Kapan permintaan rentang membantu
 
       - **Membantu bila Anda memerlukan sebagian kecil dari file besar**: satu wilayah, satu kolom, atau tampilan beresolusi
         rendah.

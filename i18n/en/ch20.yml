@@ -51,13 +51,13 @@ cells:
     text: |-
       We need real terrain to test with: a block of 4 by 4 tiles at zoom 12 around the summit of Merapi, on the grid of web maps. The land beyond the border of our file is cut off, which is enough for a test.
   - n: 7
-    en: "992dc0c249f0"
+    en: "fe4c1fd52b36"
     text: |-
-      ## 2. What destroys an encoded height
+      ## 2. Errors in encoded heights
 
-      Such a picture looks strange but harmless, and every image tool will open it. That is the danger. We do three ordinary things to it: save it as JPEG with high quality, save it as PNG, and make it smaller by averaging the pixels.
+      Every image tool can open such a picture, and may change its values. We do three ordinary things to it: save it as JPEG with high quality, save it as PNG, and make it smaller by averaging the pixels.
   - n: 10
-    en: "f8d0272450f2"
+    en: "85664a21de3e"
     text: |-
       **Look before moving on.** The colours are digits. In "1,999" and "2,000" every digit differs, although the numbers are neighbours; the average digit by digit makes no sense. The errors lie on rings around the mountain, where red changes from one step to the next. Three rules follow:
 
@@ -65,7 +65,7 @@ cells:
       - compute the smaller zooms from the heights, never from the finished tiles;
       - never let a general image optimiser touch these files. Many publishing tools have one.
 
-      ## 3. How exact, how deep?
+      ## 3. Rounding and zoom levels
 
       Blue holds steps of 1/256 m, much finer than the errors of a global elevation model. These last digits are noise, and noise does not compress. Rounding the heights first makes the tiles smaller, up to a point: with coarse steps, flat land turns into terraces.
   - n: 12
@@ -73,11 +73,11 @@ cells:
     text: |-
       The live map rounds to 1/8 m. How many zoom levels? Each level has about four times as many tiles as the one before:
   - n: 14
-    en: "77e8414d8120"
+    en: "9e3aaee8d821"
     text: |-
-      **Look before moving on.** Zoom 12 is a little coarser than the 30 m of the source and zoom 13 is already finer. More levels would only store pixels that were invented by interpolation, at four times the price. MapLibre enlarges the deepest level by itself.
+      **Look before moving on.** Zoom 12 is a little coarser than the 30 m of the source and zoom 13 is already finer. More levels would only store pixels that were invented by interpolation, at four times the size. MapLibre enlarges the deepest level by itself.
 
-      One more lesson from building the live map. First we made terrain tiles only for the province. From above it looked fine. Tilted, there was a hole in the landscape behind Merapi, because a tilted view shows land far beyond the area of interest. Now zooms 9 to 11 cover a wider box than zoom 12.
+      The box of the terrain tiles matters too. First we made terrain tiles only for the province. From above it looked fine. Tilted, the terrain behind Merapi was missing, because a tilted view shows land far beyond the area of interest. Now zooms 9 to 11 cover a wider box than zoom 12.
 
       ![The live map with 3D relief, looking north over Merapi to the volcanoes behind it. Village colours show the average height.](../assets/maps/relief.jpg){fig-alt="Tilted three-dimensional view. Blue villages rise from the plain in the foreground to the steep cone of Merapi, with the larger Merbabu and more grey mountains behind it."}
 
@@ -94,15 +94,15 @@ cells:
 
       A browser can read a COG directly, with a plugin that we use in the live map, `maplibre-cog-protocol`. It does not reproject, so the file must be in EPSG:3857 (ledger L58). GDAL makes such a file in one step. The classes are names, not quantities, so we take the nearest pixel, and the most common class for the overviews (Chapter 7).
   - n: 16
-    en: "bebb40992e16"
+    en: "f4f2b83f0323"
     text: |-
-      ### The trap: areas on a web map
+      ### Areas on a web map
 
       The grid of web maps stretches the Earth more and more towards the poles. It is made for looking. What happens to someone who counts built-up pixels in the published file?
 
       ![How much larger an area is on the web map than on the ellipsoid.](../assets/illustrations/20-stretch.en.svg){fig-alt="Squares at four latitudes. The area is multiplied by 1.01 at the equator, 1.03 at Yogyakarta, 2.00 at 45 degrees and 3.99 at 60 degrees."}
   - n: 18
-    en: "a7f71a089007"
+    en: "24299aa7c4ca"
     text: |-
       **Look before moving on.** In Yogyakarta the error is small enough to go unnoticed, and that is worse than a large one. Publish the COG in its original coordinates for analysis, and the copy in EPSG:3857 only for the map.
 
@@ -120,7 +120,7 @@ cells:
 
       Boundaries: Badan Informasi Geospasial (BIG), for non-commercial use. Land cover: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium, CC BY 4.0. Heights: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved (ledger L11).
 
-      ## 5. One command builds everything
+      ## 5. Build the map with one command
 
       `demo/build.py` repeats the steps of this part for the live map. It reads villages and buildings from the folder `sample-data`, and heights and land cover from public COGs, of which it takes only the part for Yogyakarta. The result is a folder of ordinary files:
 
@@ -140,7 +140,7 @@ cells:
 
       A workflow is a list of steps that GitHub runs on its own computers. Ours starts with each change of the branch `main`. It renders the tutorial, builds the live map into the same folder, checks both, and publishes. These are the steps for the map, from the file in this repository:
   - n: 22
-    en: "91b0f99dec7f"
+    en: "bc11262b09bb"
     text: |-
       If a step fails, the ones after it do not run, and the old site stays online. That is why the check comes before the publication.
 
@@ -152,16 +152,16 @@ cells:
       2. In its settings, under Pages, choose "GitHub Actions" as the source.
       3. Push a change, and watch the run in the tab "Actions".
 
-      ### What breaks when nobody works on it
+      ### Maintenance
 
       The map depends on things that others can change: the libraries, the elevation model, the land cover. We protect it in two ways.
 
       - **Fixed versions with checksums.** The build stops if a library is not byte for byte the file that we tested.
-      - **A weekly rehearsal.** The workflow `check-sources.yml` builds and checks the map every Monday without publishing it, and opens an issue when that fails.
+      - **A weekly test build.** The workflow `check-sources.yml` builds and checks the map every Monday without publishing it, and opens an issue when that fails.
 
-      There is a catch. In a public repository, GitHub switches off scheduled workflows after 60 days without activity (ledger L51). A silent rehearsal may be a dead one, so look at its last date from time to time.
+      There is one limitation. In a public repository, GitHub switches off scheduled workflows after 60 days without activity (ledger L51). If no issue ever arrives, the test may be switched off, so check the date of its last run from time to time.
 
-      ## 7. How many visitors?
+      ## 7. Visitor capacity
 
       GitHub Pages allows a site of 1 GB, and asks to stay below 100 GB of traffic in a month (ledger L1). We measured the first view of the live map in a browser window of 1200 by 760 pixels (ledger L59).
   - n: 24
@@ -191,9 +191,9 @@ cells:
       | The workflow fails at "deploy" | Pages is not set to GitHub Actions | Repository settings, Pages, Source |
       | The new map does not appear | The browser shows the old one | Reload without cache; look at `built.txt` for the time of the build |
   - n: 28
-    en: "8a37e2a8afe2"
+    en: "c17a25b03474"
     text: |-
-      ## The end, and what you have
+      ## Summary
 
       You started with one remote file and the question of how a program can read a part of it. Now you can lay out GeoParquet, COG and Zarr for the questions that people ask, put those questions to them with DuckDB, describe the files in a catalogue, and publish a map that needs no server. The [live map](https://osgeo.id/cloud-native-geospatial/demo/) is built from the same files and the same steps.
 

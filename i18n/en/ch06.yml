@@ -45,9 +45,9 @@ cells:
       - explain how a reader chooses an overview, and what each level costs;
       - turn a window on the map into a short list of byte ranges.
   - n: 3
-    en: "dedbe9c53089"
+    en: "b7af7e42152d"
     text: |-
-      ## 1. The first bytes
+      ## 1. The header
 
       The file is one tile of the Copernicus elevation model (ledger L10), about 46 MB on Amazon S3. We ask for its first
       16 kilobytes only.
@@ -76,12 +76,12 @@ cells:
 
       ![The four directories of this file, with one map window drawn on each.](../assets/illustrations/06-pyramid.en.svg){fig-alt="Four squares, from 3600 to 450 pixels wide, each cut into blocks of 1024 pixels. The same window gets smaller on every level."}
   - n: 10
-    en: "b2eb231c3a57"
+    en: "961c00d71313"
     text: |-
       **Look before moving on.** The smallest overview comes first and the full image last. A program that shows the whole
       tile on a small map reads the start of the file and stops.
 
-      ## 3. One block, by hand
+      ## 3. Decode one block
 
       We fetch the first block of the full image. Four bytes before it GDAL repeats its size, a detail that lets a reader
       skip the list of sizes (ledger L24).
@@ -99,9 +99,9 @@ cells:
     text: |-
       How much does the predictor bring? We can compress the same block without it.
   - n: 16
-    en: "5fca1ce646d0"
+    en: "39c147dfa038"
     text: |-
-      ## 4. A window at the right level
+      ## 4. Choose the overview level for a window
 
       A map window needs a place and a level of detail. The reader takes the coarsest level that is still fine enough, works
       out which blocks the window touches, and merges ranges that lie close together. The last step follows from Chapter 5:

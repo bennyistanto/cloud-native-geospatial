@@ -116,13 +116,13 @@ cells:
       Berapa biaya kolom yang sama tanpa filter? Untuk mengetahuinya, kolom itu tidak perlu diunduh: metadata memuat ukuran
       terkompresi setiap column chunk. Metadata juga menyatakan berapa row group yang lolos dari filter.
   - n: 21
-    en: "31dfb03cb397"
+    en: "c11e3fefe31e"
     id: |-
       **Lihat dulu sebelum lanjut.** Filter ini hanya berhasil karena dua hal yang dilakukan penerbitnya: menyimpan bounding
       box, dan menyimpan yang bertetangga bersama. Filter pada kolom yang tidak berurutan seperti itu, misalnya `height > 20`,
       harus membaca kolom tersebut di setiap row group.
 
-      ## 6. Bentuk yang tepat
+      ## 6. Memfilter dengan batas yang tepat
 
       Kotak itu juga menangkap bangunan di luar kota. Sel berikut mempertahankan bangunan yang sentroidnya terletak di dalam
       kota, sehingga bangunan di perbatasan dihitung satu kali. Baris-barisnya sudah ada di memori, jadi tidak ada lagi yang
@@ -156,21 +156,21 @@ cells:
 
       Solusi lainnya adalah meminta beberapa potongan pada waktu yang sama.
   - n: 29
-    en: "46605a6766ae"
+    en: "6afb4eb87204"
     id: |-
       **Lihat dulu sebelum lanjut.** Meminta lebih banyak sekaligus memang membantu, tetapi manfaatnya makin kecil, karena
       semua permintaan berbagi satu jalur. Angka-angka ini hanya berlaku untuk satu komputer, satu jaringan, dan satu waktu tertentu. Angka
       Anda akan berbeda, jadi ukurlah sebelum menyetel.
 
-      ## 9. Penyimpanan jarak jauh di komputer Anda sendiri
+      ## 9. Simulasi penyimpanan jarak jauh
 
       Sekarang sisi sebaliknya: bagaimana *kita* sebaiknya membagi sebuah tabel? Perbandingan yang adil memerlukan server yang
       selalu berperilaku sama. Kita memakai lagi server kecil dari Bab 4, dan membuatnya menunggu sebelum setiap jawaban selama
       jeda pada penyimpanan yang sebenarnya.
   - n: 31
-    en: "d9627672cd30"
+    en: "3897af89fdd5"
     id: |-
-      ## 10. Satu file, atau banyak?
+      ## 10. Satu file dibandingkan dengan banyak file
 
       Kita menulis 200.000 bangunan dari Bab 4 sebagai 1, 16, 64, dan 256 file. Semuanya mengikuti kurva Hilbert, memakai row
       group berisi 10.000 baris dan geometri bawaan, sehingga hanya jumlah filenya yang berbeda.
@@ -195,7 +195,7 @@ cells:
 
       ![Satu pertanyaan, tiga tata letak. Garis gelap di akhir setiap file adalah footer-nya, dan oranye adalah yang diambil pembaca.](../assets/illustrations/05-small-files.id.svg){fig-alt="Satu file: footer dan satu bagian dibaca. Banyak file: semua footer dibaca. Banyak file dengan indeks: indeks, satu footer, dan satu bagian dibaca."}
   - n: 38
-    en: "5c90d1e2019d"
+    en: "f02e55f5c68c"
     id: |-
       **Lihat dulu sebelum lanjut.** Indeks mengurangi permintaan untuk 256 file menjadi hanya beberapa, dan mengambil data
       paling sedikit. Meskipun begitu, satu file tunggal menjawab lebih cepat pada eksekusi yang ditampilkan. Tabel seukuran ini
@@ -203,17 +203,17 @@ cells:
       dimutakhirkan, jadi tulislah dalam skrip yang sama dengan datanya. Bab 18 mengembangkan gagasan ini menjadi katalog STAC
       yang dipahami program lain.
 
-      ## 12. Membagi menurut apa yang difilter orang
+      ## 12. Partisi menurut kolom filter
 
       Nama folder juga dapat memuat nilai, seperti pada `provider=OpenStreetMap/`. DuckDB membacanya dari path, dan melewati
       file dengan nilai lain tanpa membukanya.
   - n: 40
-    en: "195d699a2d35"
+    en: "8d406e6debe3"
     id: |-
       Pilih kolom dengan sedikit nilai yang disebut dalam sebagian besar kueri, misalnya tahun atau provinsi. Kolom dengan ribuan
       nilai menghadirkan kembali masalah file kecil.
 
-      ## Apa yang dipilih
+      ## Rekomendasi
 
       - **Sampai sekitar 2 GB:** satu file, diurutkan seperti di Bab 4. Batas itu berasal dari panduan GeoParquet (ledger L20).
       - **Lebih besar:** bagi menurut urutan ruang yang sama. Setiap file bangunan Overture memuat sekitar lima juta baris.

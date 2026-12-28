@@ -52,9 +52,9 @@ cells:
       - explain why coordinates compress badly, and what an encoding made for them would save;
       - say when GeoParquet is the wrong format.
   - n: 3
-    en: "a069f6ba6a75"
+    en: "a3e8aed541ea"
     text: |-
-      ## 1. A table to work on
+      ## 1. The test table
 
       The buildings in and around the city of Yogyakarta come from Overture Maps (ledger L8). Chapter 5 explains the query
       below. For now it is enough that it copies one rectangle out of a global table.
@@ -67,16 +67,16 @@ cells:
       300 by 300 metres. The function below draws 200 such windows at random, always the same ones, and works out from the
       footer how many row groups a reader must fetch for each.
   - n: 7
-    en: "bc58dac118b3"
+    en: "8485f444b018"
     text: |-
-      ## 3. Order comes first
+      ## 3. Row order
 
       Four files with the same rows: in random order, as Overture stores them, sorted from west to east, and along a
       Hilbert curve. The curve visits every place in the area so that points close on the curve are close on the map.
 
       ![The Hilbert curve on 4, 16 and 256 cells. Neighbours on the curve are neighbours on the map.](../assets/illustrations/04-hilbert.en.svg){fig-alt="Three squares with a line that visits every cell once. The line stays in one quarter of the square until it has visited all cells there."}
   - n: 10
-    en: "f66ff8e035df"
+    en: "bb240ce90fc9"
     text: |-
       **Look before moving on.** Each rectangle is a row group, and the number is the mean fetch per window. In random order
       every window needs the whole file, whatever the format promises. The Hilbert order also makes the file slightly
@@ -85,7 +85,7 @@ cells:
       Sorting from west to east does well here too, because the area and the windows are small. Its strips run the full
       height of the area, so they get worse as the area grows.
 
-      **A trap.** The curve fills the rectangle that you give it, and that rectangle must hold every row. The next cell uses
+      **A common mistake.** The curve fills the rectangle that you give it, and that rectangle must hold every row. The next cell uses
       the rectangle of our query instead of the true extent of the data. Some buildings on the edge stick out of it.
   - n: 12
     en: "6242adb854bf"
@@ -101,9 +101,9 @@ cells:
       requests for the footer, one for each row group, one after the other, plus the time to transfer the bytes at 10 MB per
       second. Chapter 5 measures a real delay: it was close to the far one here.
   - n: 15
-    en: "cd5dea75559f"
+    en: "2852eb75b14f"
     text: |-
-      **Look before moving on.** Near the server, the smallest groups win. Far from it, every request costs so much that the
+      **Look before moving on.** Near the server, the smallest groups are fastest. Far from it, every request costs so much that the
       smallest groups lose their advantage. These seconds are a model, not a measurement. It leaves out that readers fetch several
       parts at once, which favours smaller groups. It also shows only one kind of use, and published advice differs with the
       use. The Parquet project recommends groups of 512 MB to 1 GB, for scanning whole tables (ledger L18). The GeoParquet
@@ -116,18 +116,18 @@ cells:
       GeoParquet 1.1 adds a `bbox` column. GeoParquet 2.0, released in November 2026, uses Parquet's own geometry type, whose
       statistics hold the limits of each row group, with no extra column (ledger L19).
   - n: 17
-    en: "a0e57971191c"
+    en: "ff523b1d714c"
     text: |-
       **Look before moving on.** Without either remedy, order is useless: the reader does not know what is where. The
       bounding box works but costs a lot for small shapes like buildings, whose box is four numbers beside a geometry of
       five or six points. The native statistics let a reader skip the same row groups for almost nothing. A `bbox` column
       still has one use of its own, which comes next.
 
-      The price is compatibility. A reader that does not know the native type has no use for the statistics. Until the tools
+      The disadvantage is compatibility. A reader that does not know the native type has no use for the statistics. Until the tools
       of your readers do, you can write both, or use `GEOPARQUET_VERSION 'BOTH'`, which puts version 1 metadata on a file
       with native types. Test with the programs that your readers use.
 
-      ## 6. Pages: skipping inside a row group
+      ## 6. The page index
 
       Chapter 3 fetched a whole row group to use a small part of its rows. A **page index** prevents that. It stores the
       limits and the position of every page, so that a reader can go straight to the pages it needs (ledger L21). It works
@@ -204,32 +204,32 @@ cells:
       identifiers are random, so every row group may hold any of them. A **Bloom filter** is a small summary of a column
       that answers "is this value here?" with "certainly not" or "probably" (ledger L23).
   - n: 29
-    en: "fb299eec9bdd"
+    en: "2cfccaeaa629"
     text: |-
       **Look before moving on.** Without the filter, a search for one building reads the identifiers of all of them, also
       when it is not there. The filter adds little to the file. Add one for each column that people look things up by.
 
-      ## 11. All together
+      ## 11. All settings combined
 
       The next cell compares the file that you get without thinking about any of this with a tuned one.
   - n: 32
-    en: "d1a2ce04d07d"
+    en: "f6b660153dc3"
     text: |-
       **Look before moving on.** The default file is in random order here, which is the worst case. Data that comes out of
       a database or a merge can look like this.
 
-      ## 12. When GeoParquet is the wrong choice
+      ## 12. When not to use GeoParquet
 
       **Editing.** Parquet cannot change a row in place: the file must be written again. The next cell changes one height,
       once in GeoParquet and once in a GeoPackage, which is a database.
   - n: 34
-    en: "0c3a33f28a09"
+    en: "15785d19261d"
     text: |-
       **Drawing as it arrives.** A Parquet file is read from the end, so a program must reach the footer before it can show
       anything, and nothing can be added to a file once it is closed. New data goes into new files, which is the subject of
       Chapter 5.
 
-      ## What to choose
+      ## Recommendations
 
       | Setting | Start with | Change it when |
       |---|---|---|

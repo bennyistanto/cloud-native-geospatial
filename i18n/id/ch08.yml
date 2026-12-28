@@ -2,7 +2,7 @@
 # Review: edit the `id` text; the English of each entry is in i18n/en/ch08.yml under the same n.
 # `en` is the sha1[:12] of the English block; build stops when it no longer matches.
 chapter: 8
-source: en/08-cogs-at-scale.ipynb
+source: en/08-reading-many-cogs.ipynb
 code:
   "    \"\"\"Run a function from an empty cache. Returns its result and [requests, MB, seconds].\"\"\"": "    \"\"\"Jalankan sebuah fungsi dari cache kosong. Mengembalikan hasilnya dan [permintaan, MB, detik].\"\"\""
   "    \"\"\"The files as one raster.\"\"\"": "    \"\"\"File-file itu sebagai satu raster.\"\"\""
@@ -19,7 +19,7 @@ code:
   "#| fig-alt: \"Map of the villages of DI Yogyakarta shaded by hectares of built-up land on slopes over 15 degrees. The darkest villages lie in the south: one in the hills of Imogiri, the others along the coast of Gunungkidul. The plain is pale.\"": "#| fig-alt: \"Peta desa di DI Yogyakarta yang diwarnai menurut luas lahan terbangun, dalam hektare, pada kemiringan lebih dari 15 derajat. Desa dengan warna paling gelap berada di selatan: satu di perbukitan Imogiri, yang lain di sepanjang pantai Gunungkidul. Dataran rendah berwarna pucat.\""
 cells:
   - n: 0
-    en: "c33ff9ca390e"
+    en: "40aa2eeb7edf"
     id: |-
       ---
       title: "Bab 8: Membaca banyak COG"
@@ -30,7 +30,7 @@ cells:
         level: "Python, NumPy, dan pandas"
       ---
   - n: 1
-    en: "d6aabe578f4c"
+    en: "eb59f18c03f8"
     id: |-
       # Bab 8: Membaca banyak COG
 
@@ -48,38 +48,38 @@ cells:
       - memutuskan apakah sebuah overview cukup baik untuk suatu statistik, dengan galatnya dalam angka;
       - menggabungkan raster dengan grid yang berbeda.
   - n: 3
-    en: "25a4d0d13cf4"
+    en: "a3f7100b3057"
     id: |-
-      ## 1. Banyak file, satu raster
+      ## 1. Raster virtual dari banyak file
 
       Raster virtual mendaftar file beserta tempatnya. Untuk membuatnya, setiap file harus dibuka, sehingga ada biaya permintaan
       sebelum satu piksel pun dibaca. Kita mencatat setiap langkah dengan statistik jaringan milik GDAL.
   - n: 5
-    en: "cb53d3afd8f1"
+    en: "d7da395d9a02"
     id: |-
       **Lihat dulu sebelum lanjut.** Dua file murah dibuka. Biayanya naik dengan setiap file, dan semuanya terjadi sebelum piksel
       pertama. Katalog yang sudah mendaftar cakupan dan grid menghindarinya, seperti indeks di Bab 5. Bab 18 membuat katalog
       seperti itu.
 
-      ## 2. Titik: jawaban yang sama dengan biaya yang sangat berbeda
+      ## 2. Biaya membaca titik
 
       Berapa ketinggian di pusat setiap desa? Loop yang paling lazim membuka raster dan membaca satu piksel setiap kali.
 
       ![Empat belas titik rekaan, dikunjungi dengan dua urutan.](../assets/illustrations/08-points-by-block.id.svg){fig-alt="Dua grid dengan titik yang sama. Di grid pertama jalurnya melompat-lompat dan perlu 14 pembacaan. Di grid kedua jalurnya blok demi blok dan perlu 8."}
   - n: 7
-    en: "0b56f8827f45"
+    en: "4ba559bc467d"
     id: |-
       **Lihat dulu sebelum lanjut.** Baris pertama adalah perkiraan dari delapan titik, dan loop itu adalah keadaan terburuk:
       semua dilupakan di antara dua titik, seperti pada proses yang terpisah atau layanan web yang sederhana. Aturannya tetap
       berlaku. Satuan biayanya adalah blok, jadi urutkan pertanyaan menurut blok sebelum mengajukannya.
 
-      ## 3. Blok secara paralel
+      ## 3. Membaca blok secara paralel
 
       Bab 5 menemukan bahwa beberapa permintaan sekaligus mempersingkat waktu tunggu. Di sini pekerjaannya adalah setiap blok
       model ketinggian yang menyentuh provinsi. Setiap worker membuka salinan rasternya sendiri, karena satu dataset GDAL tidak
       boleh dipakai oleh dua thread sekaligus (ledger L28).
   - n: 9
-    en: "ed5c5bb08421"
+    en: "7f2021fd3a96"
     id: |-
       **Lihat dulu sebelum lanjut.** Baris terakhir adalah satu panggilan untuk seluruh wilayah oleh satu worker. GDAL lalu tahu
       apa yang diperlukan, dan menggabungkan blok yang bertetangga, sehingga permintaannya paling sedikit. Namun
@@ -87,31 +87,30 @@ cells:
       eksekusi ke eksekusi lain mengikuti jaringan, dan karena itulah sel ini mengukur semuanya dua kali. Lakukan hal yang sama
       sebelum memercayai selisih yang kecil.
 
-      ## 4. Apakah overview cukup baik?
+      ## 4. Ketelitian overview
 
       Untuk statistik setiap desa kita tidak memerlukan setiap piksel, atau justru perlu? Kita menghitung ketinggian rata-rata
       dan kemiringan rata-rata semua desa dari citra penuh dan dari tiga overview, lalu membandingkannya. Pertama, sebuah grid
       yang menyatakan piksel mana milik desa mana:
   - n: 13
-    en: "982d842872b3"
+    en: "0c62760d8f5c"
     id: |-
-      **Lihat dulu sebelum lanjut.** Untuk sebagian besar desa, ketinggian rata-rata bertahan bahkan pada overview paling kasar,
+      **Lihat dulu sebelum lanjut.** Untuk sebagian besar desa, ketinggian rata-rata tetap mendekati nilai sebenarnya bahkan pada overview paling kasar,
       dengan sebagian kecil byte: setengah dari desa-desa itu meleset kurang dari setengah meter. Galat terbesarnya lebih dari
       sepuluh meter, jadi lihat juga keadaan terburuknya, bukan hanya nilai tengahnya. Kemiringan tidak bertahan, karena
       dihitung dari selisih antara piksel bertetangga, dan tetangganya sekarang lebih berjauhan. Aturannya: rata-rata dan jumlah
       dapat berasal dari overview, tetapi apa pun yang menyangkut tepi, nilai ekstrem, atau tetangga tidak dapat. Bila ragu,
       bandingkan untuk beberapa desa, seperti di sini.
 
-      ## 5. Sebuah jebakan: raster virtual melupakan overview
+      ## 5. Raster virtual mengabaikan tingkat overview
 
-      Bagian 4 menggabungkan array secara manual, padahal bagian 1 memiliki alat untuk menggabungkan file. Alasannya adalah
-      sebuah jebakan. Raster virtual mengingat *nama* file-filenya, bukan cara file itu dibuka. Lihat apa yang dihasilkan ketika
+      Bagian 4 menggabungkan array secara manual, padahal bagian 1 memiliki alat untuk menggabungkan file. Raster virtual menyimpan *nama* file-filenya, bukan cara file itu dibuka. Lihat apa yang dihasilkan ketika
       kita menggabungkan file yang dibuka pada sebuah overview.
   - n: 15
-    en: "bcfe899527fc"
+    en: "814c858619b4"
     id: |-
       **Lihat dulu sebelum lanjut.** Ukuran dan koordinatnya milik overview, sedangkan pikselnya berasal dari tempat lain. Tidak
-      ada galat dan tidak ada peringatan, dan petanya tampak seperti bentang alam. Saat bab ini ditulis, cara itu memberikan
+      ada galat dan tidak ada peringatan, dan petanya tampak wajar. Saat bab ini ditulis, cara itu memberikan
       ketinggian yang salah sampai ratusan meter. Kesalahan itu ditemukan hanya karena bagian 4 membandingkannya dengan citra
       penuh. Bandingkan setiap jalan pintas dengan jalan panjangnya satu kali.
 
@@ -122,7 +121,7 @@ cells:
       ketinggian, yang menghasilkan *porsi* lahan terbangun di setiap piksel ketinggian. Yang dirata-ratakan bukan kelas, hanya
       ya atau tidak.
 
-      ![Dari sembilan kode menjadi satu porsi. Pertanyaannya dulu, rata-ratanya kemudian.](../assets/illustrations/08-share.id.svg){fig-alt="Sembilan kode tutupan lahan menjadi sembilan angka satu dan nol, terbangun atau tidak. Rata-ratanya, 0,44, adalah porsi lahan terbangun di satu piksel yang lebih besar."}
+      ![Dari sembilan kode menjadi satu porsi: klasifikasikan dulu, lalu rata-ratakan.](../assets/illustrations/08-share.id.svg){fig-alt="Sembilan kode tutupan lahan menjadi sembilan angka satu dan nol, terbangun atau tidak. Rata-ratanya, 0,44, adalah porsi lahan terbangun di satu piksel yang lebih besar."}
   - n: 18
     en: "747fc84cf18e"
     id: |-
@@ -135,13 +134,13 @@ cells:
       memiliki kesalahannya sendiri, dan longsor memerlukan lebih dari sekadar lereng. Yang ditunjukkan latihan ini adalah
       metodenya: dua raster jarak jauh, dua grid, 438 wilayah, dan tidak ada file yang diunduh seluruhnya.
   - n: 20
-    en: "9e07b512e7e9"
+    en: "0d07065256d6"
     id: |-
       **Lihat dulu sebelum lanjut.** Untuk tile ketinggian, penghematannya tidak besar: provinsi ini mengisi sebagian besar
       tile-nya. Membaca dengan cara cloud-native bermanfaat bila wilayahnya kecil dibandingkan filenya. Bila Anda memerlukan
       sebagian besar isi file, atau memerlukannya berkali-kali, salinlah satu kali.
 
-      ## Apa yang dipilih
+      ## Rekomendasi
 
       | Pertanyaan | Cara meminta |
       |---|---|

@@ -47,9 +47,9 @@ cells:
       - menjelaskan bagaimana pembaca memilih overview, dan berapa biaya setiap tingkatnya;
       - mengubah sebuah jendela di peta menjadi daftar pendek rentang byte.
   - n: 3
-    en: "dedbe9c53089"
+    en: "b7af7e42152d"
     id: |-
-      ## 1. Byte-byte pertama
+      ## 1. Header
 
       File ini adalah satu tile model ketinggian Copernicus (ledger L10), berukuran sekitar 46 MB di Amazon S3. Kita hanya
       meminta 16 kilobyte pertamanya.
@@ -78,12 +78,12 @@ cells:
 
       ![Keempat direktori file ini, dengan satu jendela peta di setiap direktori.](../assets/illustrations/06-pyramid.id.svg){fig-alt="Empat kotak, dari lebar 3.600 sampai 450 piksel, masing-masing dipotong menjadi blok 1.024 piksel. Jendela yang sama makin kecil di setiap tingkat."}
   - n: 10
-    en: "b2eb231c3a57"
+    en: "961c00d71313"
     id: |-
       **Lihat dulu sebelum lanjut.** Overview terkecil datang paling awal dan citra penuh paling akhir. Program yang
       menampilkan seluruh tile pada peta kecil cukup membaca awal file, lalu berhenti.
 
-      ## 3. Satu blok, secara manual
+      ## 3. Mendekode satu blok
 
       Kita mengambil blok pertama dari citra penuh. Empat byte sebelumnya, GDAL mengulang ukuran blok itu, sebuah detail yang
       memungkinkan pembaca melewati daftar ukuran (ledger L24).
@@ -101,9 +101,9 @@ cells:
     id: |-
       Seberapa besar manfaat predictor? Kita dapat mengompresi blok yang sama tanpa predictor.
   - n: 16
-    en: "5fca1ce646d0"
+    en: "39c147dfa038"
     id: |-
-      ## 4. Satu jendela pada tingkat yang tepat
+      ## 4. Memilih tingkat overview untuk sebuah jendela
 
       Jendela peta memerlukan tempat dan tingkat detail. Pembaca mengambil tingkat paling kasar yang masih cukup halus,
       menghitung blok mana yang disentuh jendela itu, dan menggabungkan rentang yang berdekatan. Langkah terakhir mengikuti

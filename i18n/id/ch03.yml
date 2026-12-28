@@ -80,7 +80,7 @@ cells:
       **Lihat dulu sebelum lanjut.** Banyak batas bertanda `Batas Indikatif`, yang berarti belum ditetapkan secara definitif.
       Tutorial ini memakainya untuk mengajarkan format file, bukan untuk menentukan di mana sebuah desa berakhir.
   - n: 7
-    en: "88e67d007832"
+    en: "4a8ee620e477"
     id: |-
       **Lihat dulu sebelum lanjut.** Pada file lokal yang kecil, keunggulan GeoParquet tidak besar: hampir semua byte adalah
       koordinat, yang sulit dikompresi, dan membaca semuanya tidak lebih cepat daripada dengan Shapefile. Rancangannya
@@ -125,21 +125,21 @@ cells:
 
       Tabel ini harus sesuai dengan apa yang dibaca oleh pustaka yang sudah teruji:
   - n: 17
-    en: "f8d91f58ed96"
+    en: "7a906526d6b8"
     id: |-
-      ## 4. Satu geometri, secara manual
+      ## 4. Mendekode satu geometri
 
       Column chunk adalah rangkaian **page**, masing-masing dengan header kecilnya sendiri. Kita membaca page pertama kolom
       geometri, membuka kompresinya, dan melihat nilai pertamanya.
   - n: 19
-    en: "1cad21bf6f69"
+    en: "d486ad70d9f2"
     id: |-
       Byte itu adalah WKB, *well-known binary*: satu byte untuk urutan byte, empat untuk jenisnya, lalu hitungan dan koordinat.
       Enam berarti multipoligon, yang memuat poligon, yang memuat ring, yang memuat pasangan angka.
 
       ![27 byte pertama dari desa pertama, diuraikan.](../assets/illustrations/03-wkb.id.svg){fig-alt="Deretan byte berlabel: urutan byte, tipe 6 multipolygon, 2 bagian, urutan byte, tipe 3 polygon, 1 ring, 25 titik, lalu koordinatnya."}
   - n: 21
-    en: "99888177e56c"
+    en: "fe9c6c200572"
     id: |-
       **Lihat dulu sebelum lanjut.** Setiap titik memakan 16 byte, dua angka masing-masing 8 byte, dan bujur datang lebih dulu
       (ledger L16). Angka 8 byte dapat memuat jauh lebih banyak desimal daripada yang diukur survei mana pun, dan digit
@@ -149,7 +149,7 @@ cells:
       merujuknya dengan nomor. Tidak ada dua desa yang bentuknya sama, sehingga untuk geometri cara ini tidak menghemat apa
       pun. Untuk nama, penghematannya besar, seperti yang akan kita lihat berikutnya.
 
-      ## 5. Satu kolom nama, secara manual
+      ## 5. Mendekode satu kolom nama
 
       `WADMKK` memuat salah satu dari lima nama di setiap baris dari 438 baris.
   - n: 23
@@ -200,9 +200,9 @@ cells:
 
       Terakhir, row group yang mungkin memuat titik kita:
   - n: 32
-    en: "30b9ed17c1f7"
+    en: "02ed9dd40849"
     id: |-
-      ## 8. Kueri spasial lengkap, secara manual
+      ## 8. Kueri spasial lengkap tanpa pustaka Parquet
 
       Sekarang kita memiliki semua bagian dari mesin kueri kecuali satu: fungsi yang membaca kolom apa pun. Fungsi itu harus
       menangani dua hal yang dapat diabaikan di bagian 5. Sebuah kolom dapat memiliki beberapa page, sebagian dengan kamus dan

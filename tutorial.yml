@@ -100,9 +100,9 @@ chapters:
       en: "Block size, compression, permitted error and overviews, each measured alone on heights and on land cover"
       id: "Ukuran blok, kompresi, batas galat, dan overview, masing-masing diukur sendiri pada data ketinggian dan tutupan lahan"
 
-  - slug: 08-cogs-at-scale
+  - slug: 08-reading-many-cogs
     title:
-      en: "Reading COGs at scale"
+      en: "Reading many COGs"
       id: "Membaca banyak COG"
     summary:
       en: "Elevation, slope and land cover for 438 villages from remote rasters, and when an overview is good enough"
@@ -111,8 +111,8 @@ chapters:
   - slug: 09-inside-a-zarr-store
     part:
       title:
-        en: "IV. Time"
-        id: "IV. Waktu"
+        en: "IV. Time series"
+        id: "IV. Deret waktu"
       question:
         en: "How does Zarr hold many days?"
         id: "Bagaimana Zarr menyimpan banyak hari?"
@@ -131,10 +131,10 @@ chapters:
       en: "Predict what a layout costs, measure it for maps and time series, and avoid losing data when writing"
       id: "Memperkirakan biaya sebuah tata letak, mengukurnya untuk peta dan deret waktu, dan mencegah data hilang saat menulis"
 
-  - slug: 11-zarr-that-grows
+  - slug: 11-appending-and-virtual-zarr
     title:
-      en: "Zarr that grows"
-      id: "Zarr yang terus bertambah"
+      en: "Appending to Zarr, and virtual Zarr"
+      id: "Menambah data Zarr, dan Zarr virtual"
     summary:
       en: "Add new months, keep copies at lower detail, and read 7 GB of netCDF as Zarr without copying it"
       id: "Menambah bulan baru, menyimpan salinan yang lebih kasar, dan membaca 7 GB netCDF sebagai Zarr tanpa menyalinnya"
@@ -162,10 +162,10 @@ chapters:
       en: "Slope, village statistics and the paths of water in SQL, checked against NumPy"
       id: "Kemiringan, statistik per desa, dan aliran air dengan SQL, diperiksa dengan NumPy"
 
-  - slug: 14-what-changed
+  - slug: 14-comparing-two-releases
     title:
-      en: "What changed? Comparing two releases"
-      id: "Apa yang berubah? Membandingkan dua rilis"
+      en: "Comparing two data releases"
+      id: "Membandingkan dua rilis data"
     summary:
       en: "Buildings added, removed and redrawn between two Overture releases, and a small patch instead of a new copy"
       id: "Bangunan yang ditambah, dihapus, dan digambar ulang di antara dua rilis Overture, serta file perubahan kecil sebagai pengganti salinan baru"
@@ -186,7 +186,7 @@ chapters:
       en: "Simpler borders without gaps, and vector tiles made in SQL and decoded by hand"
       id: "Batas yang lebih sederhana tanpa celah, serta vector tile yang dibuat dengan SQL dan dibaca secara manual"
 
-  - slug: 17-which-format-when
+  - slug: 17-choosing-a-format
     part:
       title:
         en: "VI. Publish"
@@ -195,19 +195,19 @@ chapters:
         en: "Which format, how is it found, and how does it reach a map?"
         id: "Format mana, bagaimana ditemukan, dan bagaimana menjadi peta?"
     title:
-      en: "Which format, when"
-      id: "Format mana, kapan"
+      en: "Choosing a format"
+      id: "Memilih format"
     summary:
-      en: "The same data as COG, Zarr, Parquet and four vector formats: what each question costs in each, and what gets lost on the way"
-      id: "Data yang sama sebagai COG, Zarr, Parquet, dan empat format vektor: biaya setiap pertanyaan di tiap format, dan apa yang hilang di perjalanan"
+      en: "The same data as COG, Zarr, Parquet and four vector formats: what each question costs in each, and what information a conversion loses"
+      id: "Data yang sama sebagai COG, Zarr, Parquet, dan empat format vektor: biaya setiap pertanyaan di tiap format, dan informasi apa yang hilang saat konversi"
 
-  - slug: 18-your-own-stac-catalogue
+  - slug: 18-building-a-stac-catalogue
     title:
-      en: "Your own STAC catalogue"
-      id: "Katalog STAC Anda sendiri"
+      en: "Building a STAC catalogue"
+      id: "Membuat katalog STAC"
     summary:
-      en: "A static catalogue that survives a move, mistakes that a validator accepts, and one Parquet file that answers searches"
-      id: "Katalog statis yang tetap utuh saat dipindahkan, kesalahan yang lolos dari validator, dan satu file Parquet yang melayani pencarian"
+      en: "A static catalogue that can be moved, mistakes that a validator accepts, and one Parquet file that answers searches"
+      id: "Katalog statis yang dapat dipindahkan, kesalahan yang lolos dari validator, dan satu file Parquet yang melayani pencarian"
 
   - slug: 19-a-maplibre-map-from-pmtiles
     title:

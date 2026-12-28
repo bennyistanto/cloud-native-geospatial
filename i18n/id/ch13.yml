@@ -66,26 +66,26 @@ cells:
       dalam urutan dan partisi yang Anda pilih. Tinggi satu piksel sekitar 31 m, dan lebarnya menyusut menurut kosinus lintang,
       sehingga lebarnya dihitung untuk setiap baris.
   - n: 9
-    en: "0e7603d87d43"
+    en: "1f083cdfebba"
     id: |-
       **Lihat dulu sebelum lanjut.** Jawabannya sama. NumPy lebih cepat karena sudah tahu di mana tetangganya. SQL harus
       mengurutkan pikselnya lebih dulu, dua kali.
 
-      ### Tetangga yang bukan tetangga
+      ### Tetangga yang hilang
 
-      Tabel dapat tidak memuat baris tertentu, dan itu tampak menarik: untuk apa menyimpan piksel laut? Kita membuang piksel dengan
+      Tabel dapat tidak memuat baris tertentu, misalnya piksel laut. Kita membuang piksel dengan
       ketinggian 0 atau kurang dan menghitung kemiringan yang sama.
 
       ![Dua cara menanyakan tetangga, ketika piksel laut tidak ada.](../assets/illustrations/13-gap.id.svg){fig-alt="Dua profil dengan celah. lag melompati celah ke pantai seberang. Rentang pada nomor kolom tidak menemukan apa pun dan menghasilkan NULL."}
   - n: 11
-    en: "3cdba651c831"
+    en: "b4beb56af997"
     id: |-
       **Lihat dulu sebelum lanjut.** `lag` berarti "**baris tabel** sebelumnya", di mana pun baris itu berada. Bila ada celah,
       yang diambil adalah piksel dari sisi seberangnya, dan tidak ada galat yang memberi tahu Anda.
       `RANGE BETWEEN 1 PRECEDING AND 1 PRECEDING` berarti "piksel yang nomornya kurang satu", dan tidak memberikan apa pun bila piksel itu tidak ada (ledger
       L43). Pakai cara ini setiap kali ada kemungkinan piksel tidak lengkap.
 
-      ## 3. Piksel ini berada di desa mana?
+      ## 3. Menentukan desa setiap piksel
 
       Statistik per desa memerlukan desa untuk setiap piksel. Dalam SQL, itu adalah penggabungan antara titik dan poligon. Batas
       desanya rinci, rata-rata 1.003 titik, dan menguji sebuah titik terhadap batas memakan waktu untuk setiap titik batas itu.
@@ -108,7 +108,7 @@ cells:
       ketinggian 30 m. Dalam SQL tidak diperlukan langkah resampling. Kita menghitung piksel ketinggian tempat setiap piksel
       tutupan lahan berada, lalu mengelompokkan menurut piksel itu.
   - n: 17
-    en: "0cd3b195013d"
+    en: "9850357d5818"
     id: |-
       Ketinggian: Copernicus DEM. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European
       Union and ESA; all rights reserved (ledger L11). Tutupan lahan: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data
@@ -118,7 +118,7 @@ cells:
       penggabungan menyatakan bagaimana bagian-bagiannya berhubungan. Bacalah angkanya dengan hati-hati: model ketinggian ini
       mencakup bangunan dan pohon (ledger L10), sehingga atap dan tepi pepohonan menambahkan kemiringannya sendiri.
 
-      ## 5. Mengikuti air
+      ## 5. Jalur aliran air
 
       Secara kasar, air mengalir ke tetangga yang paling rendah. Jadi setiap piksel menunjuk ke satu piksel lain, dan raster
       menjadi sebuah jaringan. Kita mengambil sisi selatan Merapi dan menyimpan, untuk setiap piksel, tetangga dengan turunan
@@ -141,7 +141,7 @@ cells:
 
       ![Setiap penggabungan menggandakan panjang lompatannya.](../assets/illustrations/13-doubling.id.svg){fig-alt="Empat baris titik dengan panah 1, 2, 4, dan 8 langkah, dari sebuah piksel ke cekungannya."}
   - n: 22
-    en: "99bf86ce1fe8"
+    en: "f649a489e350"
     id: |-
       Ketinggian: Copernicus DEM (ledger L11).
 
@@ -151,7 +151,7 @@ cells:
       metodenya: menggabungkan tabel dengan dirinya sendiri melipatduakan jangkauan setiap kali, sehingga seribu langkah
       memerlukan sepuluh penggabungan. Cara ini berlaku untuk jaringan apa pun, misalnya jalan atau pipa.
 
-      ## 6. SQL atau NumPy?
+      ## 6. SQL dibandingkan dengan NumPy
   - n: 24
     en: "7460192ac215"
     id: |-
@@ -178,9 +178,9 @@ cells:
       | Kueri rekursif tidak pernah selesai | Hubungannya membentuk lingkaran | Ikuti hanya hubungan yang benar-benar menurun, atau batasi jumlah langkahnya |
       | `Out of Memory Error` | Memori komputer tinggal sedikit | `SET memory_limit = '4GB'`, agar DuckDB memakai diska |
   - n: 28
-    en: "892a8a1d21ae"
+    en: "da7810317f2d"
     id: |-
       ## Berikutnya
 
-      [Bab 14](14-what-changed.ipynb) membandingkan dua versi dataset yang sama, bangunan demi bangunan, tanpa mengunduh salah
+      [Bab 14](14-comparing-two-releases.ipynb) membandingkan dua versi dataset yang sama, bangunan demi bangunan, tanpa mengunduh salah
       satunya.

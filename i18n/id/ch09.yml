@@ -49,9 +49,9 @@ cells:
       - memperkirakan biaya sebuah pertanyaan dari metadata, sebelum mengajukannya;
       - mengenali keadaan ketika data yang hilang tampak seperti data yang sebenarnya.
   - n: 3
-    en: "2cd2b8cb6155"
+    en: "f4432ba40460"
     id: |-
-      ## 1. Store adalah kamus
+      ## 1. Struktur store
 
       Zarr store memetakan nama ke byte. Di server web, nama-nama itu berupa path. Tidak ada program server dan tidak ada
       indeks yang harus dimuat: bila Anda tahu namanya, Anda dapat mengambil byte-nya.
@@ -59,13 +59,13 @@ cells:
       ERA5 adalah rekonstruksi cuaca seluruh dunia untuk setiap jam sejak 1940, dengan resolusi sekitar 25 km. Google menyimpan
       salinannya sebagai Zarr (ledger L29). Kita meminta keterangan satu variabel, tekanan udara di permukaan laut.
   - n: 5
-    en: "74eb693d8c03"
+    en: "a9db0c824c3e"
     id: |-
       **Lihat dulu sebelum lanjut.** `shape` menghitung jam, lintang, dan bujur. `chunks` menyatakan bahwa setiap jam adalah satu
       chunk, yang memuat seluruh dunia. `zarr_format` bernilai 2, versi lama format ini, meskipun nama foldernya mengesankan
       lain. Nama file sebuah chunk adalah posisinya dalam grid chunk, dengan titik di antara angka-angkanya.
 
-      ## 2. Dari tanggal ke file
+      ## 2. Menemukan chunk untuk sebuah tanggal
 
       Sumbu waktu memiliki keterangannya sendiri. Sumbu itu menghitung jam sejak 1900, dan grid-nya dimulai di kutub utara dan di
       bujur 0. Pada 30 November 2017 sebuah siklon tropis, Dahlia, berada di selatan Selat Sunda (ledger L30).
@@ -88,12 +88,12 @@ cells:
       LZ4 sendiri cukup kecil untuk ditulis di sini. Keluarannya tersusun dari dua langkah: salin beberapa byte baru, lalu
       ulangi beberapa byte yang sudah muncul sebelumnya.
   - n: 12
-    en: "f62943182fbe"
+    en: "b8011f3c2234"
     id: |-
       Contains modified Copernicus Climate Change Service information; neither the European Commission nor ECMWF is responsible
       for any use of it (ledger L29). DI Yogyakarta: BIG.
 
-      ## 4. Berapa biaya pertanyaan lain?
+      ## 4. Biaya kueri lain
 
       Peta tadi memerlukan satu permintaan. Metadata sudah cukup untuk menghitung apa yang diperlukan pertanyaan lain mana pun,
       karena jumlah chunk hanyalah hitungan biasa. Kita menganggap setiap chunk sebesar chunk yang sudah kita ambil.
@@ -125,7 +125,7 @@ cells:
 
       ![Sebuah shard, dan dua pembacaan untuk menemukan satu chunk di dalamnya. Tidak semua dari 192 chunk digambar.](../assets/illustrations/09-shard.id.svg){fig-alt="Batang panjang berisi chunk dengan indeks di akhirnya. Pembaca mengambil indeksnya dulu, lalu satu chunk saja."}
   - n: 18
-    en: "2f47bb8467d5"
+    en: "8e57de74f1d1"
     id: |-
       **Lihat dulu sebelum lanjut.** Chunk yang kosong adalah laut lepas, tempat CHIRPS tidak memiliki nilai. Indeks
       menyatakannya, dan pembaca melewatinya tanpa permintaan.
@@ -136,13 +136,13 @@ cells:
       QGIS juga meninggalkan file berakhiran `.aux.xml` di dalam store: hapus file itu sebelum Anda menerbitkan store-nya
       (ledger L67).
 
-      ## 6. Empat tahun di satu tempat
+      ## 6. Deret waktu empat tahun di satu tempat
 
       Sekarang pertanyaan yang begitu mahal di bagian 4: satu tempat sepanjang waktu. Tempatnya adalah pusat Yogyakarta. Untuk
       setiap shard kita mengambil indeksnya, lalu hanya chunk yang memuat piksel ini. Codec di dalamnya kembali Blosc, kali ini
       dengan Zstandard di dalamnya, sehingga dekoder kita hanya memerlukan dekompresor lain tanpa perubahan apa pun lagi.
   - n: 21
-    en: "0c032762f079"
+    en: "9190ba26516d"
     id: |-
       **Lihat dulu sebelum lanjut.** Pada 28 November 2017 Yogyakarta diguyur hujan dari badai lain, Cempaka. Banjir dan longsor
       dilaporkan di ratusan tempat di provinsi ini (ledger L30). Nilai di sini adalah rata-rata untuk piksel seluas sekitar 5
@@ -154,14 +154,14 @@ cells:
       celahnya lebih besar daripada chunk-nya. Untuk server yang jauh, pertukaran itu menguntungkan, dan untuk jalur yang lambat
       tidak. Bab 10 mengukur pengaturan ini.
 
-      ## 7. Sebuah jebakan: chunk yang hilang bukan galat
+      ## 7. Chunk yang hilang tidak menimbulkan galat
 
       Apa yang terjadi bila sebuah file hilang? Store boleh tidak menulis chunk yang hanya berisi nilai pengisi, sehingga pembaca
       memperlakukan file yang tidak ada sebagai "semuanya nilai pengisi" (ledger L34). Pembaca tidak dapat mengetahui apakah
       chunk itu tidak pernah ditulis, atau hilang saat disalin. Kita membuat store kecil curah hujan yang memakai 0 sebagai nilai
       pengisinya, lalu menghilangkan satu file.
   - n: 23
-    en: "735a6d3add9b"
+    en: "b47a69fec236"
     id: |-
       **Lihat dulu sebelum lanjut.** Seperempat wilayah terbaca sebagai hari kering di tengah badai. Tiga kebiasaan membantu:
 
@@ -171,7 +171,7 @@ cells:
 
       Shard juga membantu. Di dalam shard, indeks menandai chunk yang kosong, sehingga "kosong" dan "hilang" berbeda di sana.
 
-      ## 8. Kapan Zarr adalah pilihan yang salah
+      ## 8. Kapan sebaiknya tidak memakai Zarr
 
       - **Satu gambar, untuk pengguna program SIG.** COG adalah satu file, dan setiap program SIG membukanya.
       - **Beberapa angka di tempat yang tersebar.** Tabel dalam Parquet lebih kecil dan memiliki nama, jenis, dan SQL.

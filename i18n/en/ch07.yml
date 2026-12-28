@@ -90,7 +90,7 @@ cells:
       They use **slope**, which is made of differences between neighbours, and small errors in height can become large ones
       there.
   - n: 14
-    en: "335b332b1691"
+    en: "791d99705679"
     text: |-
       Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under
       COPERNICUS by the European Union and ESA; all rights reserved (ledger L11).
@@ -98,7 +98,7 @@ cells:
       **Look before moving on.** With a tolerance of zero, LERC is lossless and larger than Zstandard with a predictor in
       section 4. It pays only when you allow an error.
 
-      That permission is a trap, because the height error stays within the limit, exactly as promised, and
+      This is easy to miss, because the height error stays within the limit, exactly as promised, and
       any check of the heights passes. The damage appears in what people derive from them. On flat land, a tolerance of a metre
       leaves patches with no slope at all, about a quarter of the area, and water has nowhere to go in a flow model. Choose the tolerance by the most sensitive use of the
       data, and state it in the metadata.
@@ -125,9 +125,9 @@ cells:
       GDAL uses `CUBIC` for images without a palette, unless you choose (ledger L24). For heights the methods hardly differ
       in the mean, but look at the highest point and the slope.
   - n: 18
-    en: "10100f6e9624"
+    en: "f6c56142da40"
     text: |-
-      **Look before moving on.** The mean survives. The highest point does not, except with `NEAREST`, which happened to take a
+      **Look before moving on.** The mean hardly changes. The highest point does not, except with `NEAREST`, which happened to take a
       pixel close to it. `CUBIC` reaches below the lowest point of the full image, because it fits a curve through the
       pixels, and a curve can overshoot. The slope falls to less than half: it depends on the size of the pixel. A slope map
       computed from an overview is not a rough version of the true one, but a different quantity. Chapter 8 measures the same
@@ -146,9 +146,9 @@ cells:
 
       ## 9. The files for the next chapters
   - n: 22
-    en: "a9152179b693"
+    en: "d20d7d75aae2"
     text: |-
-      ## What to choose
+      ## Recommendations
 
       | Setting | Heights and other measurements | Classes |
       |---|---|---|
@@ -178,9 +178,9 @@ cells:
       | Another program cannot open the file | It does not know the compression | Write with `DEFLATE` |
       | The first cell is slow | It copies about 30 MB from two remote stores | Wait, or reduce `window` |
   - n: 26
-    en: "7e981824354d"
+    en: "aa089cc492d8"
     text: |-
       ## What comes next
 
-      [Chapter 8](08-cogs-at-scale.ipynb) reads COGs in bulk: network settings, parallel requests, and statistics for every
+      [Chapter 8](08-reading-many-cogs.ipynb) reads COGs in bulk: network settings, parallel requests, and statistics for every
       village from two remote rasters at once.

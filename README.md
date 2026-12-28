@@ -27,17 +27,17 @@ notebook that ran in about three minutes or less when tested:
 |  | 5 | [Datasets of many files](en/05-datasets-of-many-files.ipynb) | [Dataset dengan banyak file](id/05-datasets-of-many-files.ipynb) |
 | III. Images | 6 | [Inside a COG](en/06-inside-a-cog.ipynb) | [Isi sebuah COG](id/06-inside-a-cog.ipynb) |
 |  | 7 | [Tuning a COG](en/07-tuning-cogs.ipynb) | [Menyetel COG](id/07-tuning-cogs.ipynb) |
-|  | 8 | [Reading COGs at scale](en/08-cogs-at-scale.ipynb) | [Membaca banyak COG](id/08-cogs-at-scale.ipynb) |
-| IV. Time | 9 | [Inside a Zarr store](en/09-inside-a-zarr-store.ipynb) | [Isi sebuah Zarr store](id/09-inside-a-zarr-store.ipynb) |
+|  | 8 | [Reading many COGs](en/08-reading-many-cogs.ipynb) | [Membaca banyak COG](id/08-reading-many-cogs.ipynb) |
+| IV. Time series | 9 | [Inside a Zarr store](en/09-inside-a-zarr-store.ipynb) | [Isi sebuah Zarr store](id/09-inside-a-zarr-store.ipynb) |
 |  | 10 | [Chunks and shards](en/10-chunks-and-shards.ipynb) | [Chunk dan shard](id/10-chunks-and-shards.ipynb) |
-|  | 11 | [Zarr that grows](en/11-zarr-that-grows.ipynb) | [Zarr yang terus bertambah](id/11-zarr-that-grows.ipynb) |
+|  | 11 | [Appending to Zarr, and virtual Zarr](en/11-appending-and-virtual-zarr.ipynb) | [Menambah data Zarr, dan Zarr virtual](id/11-appending-and-virtual-zarr.ipynb) |
 | V. DuckDB | 12 | [Spatial SQL with DuckDB](en/12-duckdb-spatial.ipynb) | [SQL spasial dengan DuckDB](id/12-duckdb-spatial.ipynb) |
 |  | 13 | [Rasters as tables](en/13-rasters-as-tables.ipynb) | [Raster sebagai tabel](id/13-rasters-as-tables.ipynb) |
-|  | 14 | [What changed? Comparing two releases](en/14-what-changed.ipynb) | [Apa yang berubah? Membandingkan dua rilis](id/14-what-changed.ipynb) |
+|  | 14 | [Comparing two data releases](en/14-comparing-two-releases.ipynb) | [Membandingkan dua rilis data](id/14-comparing-two-releases.ipynb) |
 |  | 15 | [Web services as tables](en/15-web-services-as-tables.ipynb) | [Layanan web sebagai tabel](id/15-web-services-as-tables.ipynb) |
 |  | 16 | [Tiles and topology](en/16-tiles-and-topology.ipynb) | [Tile dan topologi](id/16-tiles-and-topology.ipynb) |
-| VI. Publish | 17 | [Which format, when](en/17-which-format-when.ipynb) | [Format mana, kapan](id/17-which-format-when.ipynb) |
-|  | 18 | [Your own STAC catalogue](en/18-your-own-stac-catalogue.ipynb) | [Katalog STAC Anda sendiri](id/18-your-own-stac-catalogue.ipynb) |
+| VI. Publish | 17 | [Choosing a format](en/17-choosing-a-format.ipynb) | [Memilih format](id/17-choosing-a-format.ipynb) |
+|  | 18 | [Building a STAC catalogue](en/18-building-a-stac-catalogue.ipynb) | [Membuat katalog STAC](id/18-building-a-stac-catalogue.ipynb) |
 |  | 19 | [A MapLibre map from PMTiles](en/19-a-maplibre-map-from-pmtiles.ipynb) | [Peta MapLibre dari PMTiles](id/19-a-maplibre-map-from-pmtiles.ipynb) |
 |  | 20 | [Rasters, terrain and publishing](en/20-rasters-terrain-and-publishing.ipynb) | [Raster, relief, dan penerbitan](id/20-rasters-terrain-and-publishing.ipynb) |
 

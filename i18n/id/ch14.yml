@@ -2,17 +2,17 @@
 # Review: edit the `id` text; the English of each entry is in i18n/en/ch14.yml under the same n.
 # `en` is the sha1[:12] of the English block; build stops when it no longer matches.
 chapter: 14
-source: en/14-what-changed.ipynb
+source: en/14-comparing-two-releases.ipynb
 code:
   "    \"\"\"The building files of a release that touch the box.\"\"\"": "    \"\"\"File bangunan dari sebuah rilis yang menyentuh kotak itu.\"\"\""
   "    \"\"\"Overture's own list of changes for the box. Unchanged buildings are in a folder of their own, which we do not open.\"\"\"": "    \"\"\"Daftar perubahan dari Overture sendiri untuk kotak itu. Bangunan yang tidak berubah ada di folder tersendiri, yang tidak kita buka.\"\"\""
   "#| fig-alt: \"Two maps of the same few streets, before and after. Grey buildings are the same in both. On the left, orange buildings are those whose identifiers were removed. On the right, blue buildings are those that were added in the same places, drawn with different outlines.\"": "#| fig-alt: \"Dua peta dari beberapa jalan yang sama, sebelum dan sesudah. Bangunan abu-abu sama pada keduanya. Di kiri, bangunan oranye adalah yang pengenalnya dihapus. Di kanan, bangunan biru adalah yang ditambahkan di tempat yang sama, digambar dengan garis tepi yang berbeda.\""
 cells:
   - n: 0
-    en: "3fb12a04b3b2"
+    en: "309af84d804f"
     id: |-
       ---
-      title: "Bab 14: Apa yang berubah? Membandingkan dua rilis"
+      title: "Bab 14: Membandingkan dua rilis data"
       glance:
         build: "daftar bangunan yang ditambahkan, dihapus, digambar ulang, atau disunting di antara dua rilis, diperiksa dengan daftar dari penerbitnya sendiri, dan file kecil yang mengubah satu rilis menjadi rilis lainnya"
         needs: "Bab 3 sudah dijalankan, yang menulis data/villages.parquet; koneksi internet"
@@ -20,9 +20,9 @@ cells:
         level: "SQL dengan penggabungan; Bab 5"
       ---
   - n: 1
-    en: "c858ec493f3d"
+    en: "3916e3268686"
     id: |-
-      # Bab 14: Apa yang berubah? Membandingkan dua rilis
+      # Bab 14: Membandingkan dua rilis data
 
       Dataset besar diterbitkan berulang kali: Overture Maps setiap bulan. Pertanyaannya jarang "apa isinya?" dan lebih sering
       "apa bedanya dengan yang lalu?". Bab ini menjawabnya untuk bangunan di Yogyakarta, dengan membaca hanya wilayah itu dari
@@ -48,18 +48,18 @@ cells:
       menjalankannya. **Angka Anda akan berbeda dari yang ditampilkan di sini.** Katalognya menyatakan mana dari 512 file
       bangunan yang menyentuh wilayah kita (Bab 5).
   - n: 5
-    en: "30a66573a3dc"
+    en: "bdf4a0f43f93"
     id: |-
       **Lihat dulu sebelum lanjut.** Setiap pengenal muncul satu kali, sehingga dapat menghubungkan kedua rilis. Periksa ini
       sebelum membandingkan apa pun: kunci yang berulang membuat penggabungan melipatgandakan baris.
 
-      ## 2. Perbandingan yang menyatakan semuanya berubah
+      ## 2. Membandingkan kolom demi kolom
 
       Pertanyaan yang paling wajar adalah baris mana yang berbeda. Kita menanyakannya kolom demi kolom.
   - n: 7
-    en: "62bafc39271c"
+    en: "0e768e1dcd0b"
     id: |-
-      **Lihat dulu sebelum lanjut.** Ada dua jebakan yang terlihat di sini.
+      **Lihat dulu sebelum lanjut.** Ada dua masalah yang terlihat di sini.
 
       - **`<>` melewatkan perubahan.** Bila salah satu sisi kosong (`NULL`), `a <> b` tidak benar dan tidak salah, dan filter
         membuang baris itu. Bangunan yang baru pertama kali mendapat nama atau tinggi adalah persis kasus ini. `IS DISTINCT FROM`
@@ -82,13 +82,13 @@ cells:
       dan menyebut yang digambar ulang dan yang disunting sekaligus sebagai `data_changed` (ledger L37). Kita membandingkan kedua
       daftar, pengenal demi pengenal.
   - n: 13
-    en: "58ac5632c7c3"
+    en: "a9419396233f"
     id: |-
       **Lihat dulu sebelum lanjut.** Bila Anda hanya perlu mengetahui pengenal **mana** yang berubah, daftar yang diterbitkan itu
       sudah cukup. Daftar itu tidak memuat bentuk lama dan bentuk barunya, dan sebagian besar penerbit tidak menyediakan daftar
       seperti itu. Dalam keadaan itu, Anda mengandalkan penggabungan di atas.
 
-      ## 4. Benarkah bangunannya dibongkar?
+      ## 4. Memeriksa bangunan yang dihapus
 
       Pengenal yang dihapus tidak menyatakan bahwa bangunannya sudah tidak ada. Bisa jadi sebuah sumber tidak dipakai lagi, atau
       dua fitur digabungkan (ledger L37). Jadi kita mencari bangunan baru di tempat setiap bangunan yang dihapus, dan mengukur
@@ -97,7 +97,7 @@ cells:
 
       ![Bagian yang sama dari dua bentuk, dibagi luas keduanya bersama-sama.](../assets/illustrations/14-overlap.id.svg){fig-alt="Tiga pasang persegi panjang dengan nilai 1,00 untuk bentuk yang sama, 0,43 untuk tumpang tindih sebagian, dan 0,00 untuk tempat yang terpisah."}
   - n: 17
-    en: "7dfabac3433d"
+    en: "7fad9d6accba"
     id: |-
       Bangunan: © OpenStreetMap contributors, Microsoft, Google, oleh Overture Maps Foundation, di bawah ODbL (ledger L8).
 
@@ -105,7 +105,7 @@ cells:
       bangunan yang ditambahkan dan dihapus mengukur kegiatan di peta, bukan di lapangan. Untuk berbicara tentang pembangunan
       atau pembongkaran, Anda memerlukan citra dari kedua tanggal itu, atau orang yang mengenal tempatnya.
 
-      ## 5. Sidik data: di mana ada yang berubah?
+      ## 5. Menemukan perubahan dengan hash
 
       Kita menggabungkan setiap baris untuk menemukan beberapa ratus perubahan. Bila kedua salinan berada jauh, atau di
       organisasi yang berbeda, ada cara yang lebih singkat. Berikan kepada setiap wilayah kecil satu angka yang bergantung pada

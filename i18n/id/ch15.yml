@@ -39,15 +39,15 @@ cells:
       - menemukan citra yang cerah di atas wilayah Anda, bukan hanya cerah secara rata-rata;
       - menghindari tanggal yang bergeser satu hari.
   - n: 3
-    en: "0cb712fc8fda"
+    en: "71bec54af80c"
     id: |-
-      ## 1. Pencarian adalah sebuah alamat
+      ## 1. Pencarian sebagai alamat web
 
       STAC adalah cara yang umum untuk mendeskripsikan citra satelit. Layanan STAC menerima pencarian sebagai sebuah alamat:
       koleksi, kotak, waktu, dan batas jumlah. Earth Search dari Element 84 adalah layanan seperti itu, gratis dipakai (ledger
       L41). Kita meminta citra Sentinel-2 di atas provinsi pada Juli 2026.
 
-      ![Pencarian itu, diuraikan.](../assets/illustrations/15-address.id.svg){fig-alt="Alamat pencarian STAC dalam enam bagian: layanan, pencarian, koleksi, kotak, waktu, dan batas jumlah."}
+      ![Bagian-bagian alamat pencarian.](../assets/illustrations/15-address.id.svg){fig-alt="Alamat pencarian STAC dalam enam bagian: layanan, pencarian, koleksi, kotak, waktu, dan batas jumlah."}
   - n: 5
     en: "febba6544d60"
     id: |-
@@ -93,11 +93,11 @@ cells:
       tile-nya. Pertanyaan "berapa kali desa ini terlihat utuh?" sekarang menjadi penggabungan spasial antara layanan web dan
       file lokal.
   - n: 14
-    en: "a7ac60273013"
+    en: "2b901dff93b5"
     id: |-
       Daftar citra: Copernicus Sentinel data 2025 and 2026 (ledger L42), dari Earth Search oleh Element 84.
 
-      ## 4. Berawan di mana?
+      ## 4. Tutupan awan di atas kota
 
       `eo:cloud_cover` adalah satu angka untuk citra seluas sekitar 110 kali 110 km. Kota Yogyakarta hanyalah bagian kecil
       darinya. Setiap citra disertai citra terklasifikasi yang nilai-nilai tertentunya berarti awan, bayangan, atau sirus tipis
@@ -117,37 +117,37 @@ cells:
       US Geological Survey menyediakan daftar gempa buminya sebagai CSV di sebuah alamat web (ledger L39). DuckDB membacanya
       seperti file CSV lain.
   - n: 19
-    en: "54f047bbbded"
+    en: "d8c109edeef1"
     id: |-
       **Lihat dulu sebelum lanjut.** Baris pertama adalah gempa Yogyakarta pada Mei 2006 (ledger L40). Jaraknya diukur ke pusat
       desa terdekat. Satu titik tidak dapat menggambarkan sebuah gempa, jadi jangan membaca desa ini sebagai tempat dengan
       kerusakan terbesar.
 
-      ### Tanggal yang bergeser
+      ### Tanggal dan zona waktu
 
       Pada hari apa gempa itu terjadi? Tabel di atas memberikan waktunya dalam UTC. Kita meminta tanggalnya dalam dua zona waktu.
 
       ![Gempa yang sama di dua kalender.](../assets/illustrations/15-two-days.id.svg){fig-alt="Dua batang waktu. Pukul 22.53 tanggal 26 Mei menurut UTC, di Yogyakarta sudah pukul 05.53 tanggal 27 Mei."}
   - n: 21
-    en: "508ea4971acd"
+    en: "9e5000853520"
     id: |-
       **Lihat dulu sebelum lanjut.** Saatnya sama: 22.53 dalam UTC adalah 05.53 keesokan paginya di Yogyakarta. Namun **harinya**
       tidak, dan `::DATE` memakai zona waktu sesi. DuckDB memperolehnya dari komputer, sehingga kueri yang sama memberikan
       hitungan harian yang berbeda di laptop di Indonesia dan di server di Eropa. Atur `TimeZone` di awal setiap skrip, dan
       tulis `AT TIME ZONE` bila yang dimaksud adalah hari setempat.
 
-      ## 6. Bagaimana layanan menyatakan "terlalu banyak"
+      ## 6. Batas sebuah layanan
 
       Layanan STAC mengirim satu halaman tanpa memberi tahu. Layanan gempa bumi juga memiliki batas, 20.000 kejadian. Kita
       meminta lebih banyak dari itu.
   - n: 23
-    en: "71662fc7aedd"
+    en: "b4c42be13fff"
     id: |-
       **Lihat dulu sebelum lanjut.** Perilaku ini lebih baik: penolakan yang jelas. Solusinya sama seperti di bagian 2, yaitu
       daftar alamat dengan periode yang lebih pendek pada masing-masing. Untuk layanan baru apa pun, cari tahu dulu batasnya, dan
       uji apa yang terjadi di atas batas itu.
 
-      ## 7. Simpan jawabannya
+      ## 7. Menyimpan hasilnya
 
       Layanan dapat mengubah jawabannya besok. Untuk pekerjaan yang harus dapat diulang, simpan apa yang Anda pakai, beserta
       pencarian dan waktunya.

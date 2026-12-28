@@ -62,25 +62,25 @@ cells:
       within a partition that you choose. A pixel is about 31 m high, and its width shrinks with the
       cosine of the latitude, so the width is computed for each row.
   - n: 9
-    en: "0e7603d87d43"
+    en: "1f083cdfebba"
     text: |-
       **Look before moving on.** The answers agree. NumPy is faster because it knows where the neighbour is. SQL has to sort
       the pixels first, twice.
 
-      ### The neighbour that is not a neighbour
+      ### Missing neighbours
 
-      A table can leave rows out, and that is tempting: why store pixels of sea? We drop the pixels at height 0 or below and
+      A table can leave rows out, for example the pixels of the sea. We drop the pixels at height 0 or below and
       compute the same slope.
 
       ![Two ways to ask for the neighbour, when the pixels of the sea are missing.](../assets/illustrations/13-gap.en.svg){fig-alt="Two profiles with a gap. lag jumps over the gap to the other shore. A range on the column number finds nothing and gives NULL."}
   - n: 11
-    en: "3cdba651c831"
+    en: "b4beb56af997"
     text: |-
       **Look before moving on.** `lag` means "the previous **row of the table**", wherever that is. Across a gap it takes a pixel from the other side,
       and no error tells you. `RANGE BETWEEN 1 PRECEDING AND 1 PRECEDING` means "the pixel whose number is one less", and gives nothing when it is
       missing (ledger L43). Use it whenever pixels may be absent.
 
-      ## 3. Which village is this pixel in?
+      ## 3. Assign pixels to villages
 
       Statistics by village need the village of each pixel. In SQL that is a join between points and polygons. The village borders
       are detailed, 1,003 points each on average, and testing a point against a border costs time for every one of them. So we
@@ -101,7 +101,7 @@ cells:
       Where in the province is built-up land on steep ground? The land cover map has pixels of 10 m, and the elevation model of 30 m. In SQL
       no resampling step is needed. We compute the elevation pixel that each land cover pixel falls in, and group by it.
   - n: 17
-    en: "0cd3b195013d"
+    en: "9850357d5818"
     text: |-
       Elevation: Copernicus DEM. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European
       Union and ESA; all rights reserved (ledger L11). Land cover: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data
@@ -110,7 +110,7 @@ cells:
       **Look before moving on.** One query joined two rasters, a slope and a set of polygons, and each join says how the parts belong together.
       Read the numbers with care: this elevation model includes buildings and trees (ledger L10), so roofs and tree edges add slope of their own.
 
-      ## 5. Following water
+      ## 5. Flow paths
 
       Water runs to the lowest neighbour, roughly. So every pixel points to one other pixel, and the raster becomes a network. We take
       the southern side of Merapi and store, for each pixel, the neighbour with the steepest way down.
@@ -130,7 +130,7 @@ cells:
 
       ![Every join doubles the length of the jumps.](../assets/illustrations/13-doubling.en.svg){fig-alt="Four rows of dots with arrows of 1, 2, 4 and 8 steps, from a pixel to its pit."}
   - n: 22
-    en: "99bf86ce1fe8"
+    en: "f649a489e350"
     text: |-
       Elevation: Copernicus DEM (ledger L11).
 
@@ -138,7 +138,7 @@ cells:
       a jump of 10 pixels could not leave. A real study takes the whole catchment and a proper filling of pits. What the example shows is the
       method: joining a table with itself doubles the reach each time, so a thousand steps need ten joins. It works on any network, such as roads or pipes.
 
-      ## 6. SQL or NumPy?
+      ## 6. SQL compared with NumPy
   - n: 24
     en: "7460192ac215"
     text: |-
@@ -164,8 +164,8 @@ cells:
       | A recursive query never ends | The links form a circle | Only follow links that go strictly down, or limit the steps |
       | `Out of Memory Error` | The computer has little memory left | `SET memory_limit = '4GB'`, so that DuckDB uses the disk |
   - n: 28
-    en: "892a8a1d21ae"
+    en: "da7810317f2d"
     text: |-
       ## What comes next
 
-      [Chapter 14](14-what-changed.ipynb) compares two versions of the same dataset, building by building, without downloading either.
+      [Chapter 14](14-comparing-two-releases.ipynb) compares two versions of the same dataset, building by building, without downloading either.

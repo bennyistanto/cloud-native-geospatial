@@ -72,7 +72,7 @@ def pmtiles(s, t):
         s.rect(x + k * 4, 17, 4, 9, READ if k == 9 else DATA)
     s.text(x + 14, 21.5, "tiles", bold=True, zorder=8)
     s.line([1, 1, 41, 41], [27.2, 28.4, 28.4, 27.2], READ, 1.8)
-    s.text(1, 31, t("request 1: the first 16,384 bytes, always enough to find the way", "permintaan 1: 16.384 byte pertama, selalu cukup untuk menemukan jalan"), size=8.5, colour=READ, bold=True, ha="left")
+    s.text(1, 31, t("request 1: the first 16,384 bytes, always with the root directory", "permintaan 1: 16.384 byte pertama, selalu memuat direktori akar"), size=8.5, colour=READ, bold=True, ha="left")
     s.arrow(15.5, 16.6, x + 38, 16.6, READ, bend=0.18, lw=1.8)
     s.text(1, 6.5, t("The directory says at which byte each tile starts\nand how long it is.", "Direktori menyebutkan di byte ke berapa setiap tile\ndimulai dan berapa panjangnya."), size=8.5, ha="left", colour=QUIET)
     s.text(x + 38, 13.8, t("request 2: one tile", "permintaan 2: satu tile"), size=8.5, colour=READ, bold=True, ha="left")

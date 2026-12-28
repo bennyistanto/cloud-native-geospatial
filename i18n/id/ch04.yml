@@ -54,9 +54,9 @@ cells:
       - menjelaskan mengapa koordinat sulit dikompresi, dan berapa yang dapat dihemat oleh encoding yang dibuat untuknya;
       - menyatakan kapan GeoParquet adalah format yang salah.
   - n: 3
-    en: "a069f6ba6a75"
+    en: "a3e8aed541ea"
     id: |-
-      ## 1. Tabel untuk dikerjakan
+      ## 1. Tabel uji
 
       Bangunan di dalam dan sekitar Kota Yogyakarta berasal dari Overture Maps (ledger L8). Bab 5 menjelaskan kueri di bawah.
       Untuk saat ini cukup diketahui bahwa kueri itu menyalin satu persegi panjang dari sebuah tabel global.
@@ -70,9 +70,9 @@ cells:
       acak, selalu jendela yang sama, dan menghitung dari footer berapa row group yang harus diambil pembaca untuk
       masing-masing.
   - n: 7
-    en: "bc58dac118b3"
+    en: "8485f444b018"
     id: |-
-      ## 3. Urutan adalah yang utama
+      ## 3. Urutan baris
 
       Empat file dengan baris yang sama: dalam urutan acak, seperti yang disimpan Overture, diurutkan dari barat ke timur, dan
       sepanjang kurva Hilbert. Kurva itu melewati setiap tempat di wilayah tersebut sedemikian rupa sehingga titik-titik yang
@@ -80,7 +80,7 @@ cells:
 
       ![Kurva Hilbert pada 4, 16, dan 256 sel. Yang bertetangga di kurva juga bertetangga di peta.](../assets/illustrations/04-hilbert.id.svg){fig-alt="Tiga kotak dengan garis yang mengunjungi setiap sel satu kali. Garis itu tetap di satu perempat kotak sampai semua sel di sana dikunjungi."}
   - n: 10
-    en: "f66ff8e035df"
+    en: "bb240ce90fc9"
     id: |-
       **Lihat dulu sebelum lanjut.** Setiap persegi panjang adalah satu row group, dan angkanya adalah rata-rata yang diambil
       per jendela. Dalam urutan acak setiap jendela memerlukan seluruh file, apa pun yang dijanjikan formatnya. Urutan Hilbert
@@ -89,7 +89,7 @@ cells:
       Pengurutan dari barat ke timur juga berhasil baik di sini, karena wilayah dan jendelanya kecil. Jalur-jalurnya
       membentang setinggi wilayah, sehingga hasilnya memburuk bila wilayahnya membesar.
 
-      **Sebuah jebakan.** Kurva mengisi persegi panjang yang Anda berikan, dan persegi panjang itu harus memuat setiap baris.
+      **Kesalahan yang umum.** Kurva mengisi persegi panjang yang Anda berikan, dan persegi panjang itu harus memuat setiap baris.
       Sel berikut memakai persegi panjang dari kueri kita, bukan cakupan data yang sebenarnya. Beberapa bangunan di tepi
       menonjol keluar darinya.
   - n: 12
@@ -107,9 +107,9 @@ cells:
       waktu untuk memindahkan byte-nya dengan 10 MB per detik. Bab 5 mengukur jeda yang sebenarnya: nilainya dekat dengan jeda
       untuk server jauh di sini.
   - n: 15
-    en: "cd5dea75559f"
+    en: "2852eb75b14f"
     id: |-
-      **Lihat dulu sebelum lanjut.** Di dekat server, row group terkecil yang paling unggul. Jauh dari server, setiap permintaan
+      **Lihat dulu sebelum lanjut.** Di dekat server, row group terkecil yang paling cepat. Jauh dari server, setiap permintaan
       begitu mahal sehingga row group terkecil kehilangan keunggulannya. Angka detik ini adalah model, bukan pengukuran. Model
       ini tidak memperhitungkan bahwa pembaca mengambil beberapa bagian sekaligus, yang menguntungkan row group yang lebih
       kecil. Model ini juga hanya menunjukkan satu jenis penggunaan, dan anjuran yang diterbitkan berbeda-beda menurut
@@ -124,19 +124,19 @@ cells:
       dua solusi. GeoParquet 1.1 menambahkan kolom `bbox`. GeoParquet 2.0, yang dirilis pada November 2026, memakai jenis
       geometri milik Parquet sendiri, yang statistiknya memuat batas setiap row group, tanpa kolom tambahan (ledger L19).
   - n: 17
-    en: "a0e57971191c"
+    en: "ff523b1d714c"
     id: |-
       **Lihat dulu sebelum lanjut.** Tanpa salah satu dari kedua solusi itu, urutan tidak ada gunanya: pembaca tidak tahu apa
       yang ada di mana. Bounding box berhasil, tetapi mahal untuk bentuk kecil seperti bangunan, yang kotaknya berupa empat
       angka di samping geometri dengan lima atau enam titik. Statistik bawaan memungkinkan pembaca melewati row group yang sama
       hampir tanpa biaya. Kolom `bbox` masih memiliki satu kegunaan tersendiri, yang dibahas berikutnya.
 
-      Konsekuensinya adalah kompatibilitas. Pembaca yang tidak mengenal jenis geometri bawaan tidak dapat memanfaatkan
+      Kekurangannya adalah kompatibilitas. Pembaca yang tidak mengenal jenis geometri bawaan tidak dapat memanfaatkan
       statistiknya. Selama alat yang dipakai pembaca Anda belum mengenalnya, Anda dapat menulis keduanya, atau memakai
       `GEOPARQUET_VERSION 'BOTH'`, yang memberi metadata versi 1 pada file dengan jenis geometri bawaan. Ujilah dengan program
       yang dipakai pembaca Anda.
 
-      ## 6. Page: melewati data di dalam row group
+      ## 6. Page index
 
       Bab 3 mengambil seluruh row group untuk memakai sebagian kecil barisnya. **Page index** mencegahnya. Page index menyimpan
       batas nilai dan posisi setiap page, sehingga pembaca dapat langsung menuju page yang diperlukan (ledger L21). Page index
@@ -218,33 +218,33 @@ cells:
       ringkasan kecil dari sebuah kolom yang menjawab "apakah nilai ini ada di sini?" dengan "pasti tidak" atau "mungkin"
       (ledger L23).
   - n: 29
-    en: "fb299eec9bdd"
+    en: "2cfccaeaa629"
     id: |-
       **Lihat dulu sebelum lanjut.** Tanpa filter itu, pencarian satu bangunan membaca pengenal semua bangunan, juga ketika
       bangunan itu tidak ada. Filter ini hanya sedikit memperbesar file. Tambahkan satu untuk setiap kolom yang dipakai orang
       untuk mencari sesuatu.
 
-      ## 11. Semuanya digabungkan
+      ## 11. Semua pengaturan digabungkan
 
       Sel berikut membandingkan file yang Anda peroleh tanpa memikirkan semua ini dengan file yang sudah disetel.
   - n: 32
-    en: "d1a2ce04d07d"
+    en: "f6b660153dc3"
     id: |-
       **Lihat dulu sebelum lanjut.** File bawaan di sini berurutan acak, yaitu keadaan terburuk. Data yang keluar dari basis
       data atau hasil penggabungan dapat terlihat seperti ini.
 
-      ## 12. Kapan GeoParquet adalah pilihan yang salah
+      ## 12. Kapan sebaiknya tidak memakai GeoParquet
 
       **Penyuntingan.** Parquet tidak dapat mengubah sebuah baris di tempatnya: filenya harus ditulis ulang. Sel berikut
       mengubah satu nilai tinggi bangunan, sekali di GeoParquet dan sekali di GeoPackage, yang merupakan basis data.
   - n: 34
-    en: "0c3a33f28a09"
+    en: "15785d19261d"
     id: |-
       **Menggambar sambil data berdatangan.** File Parquet dibaca dari akhir, sehingga program harus mencapai footer sebelum
       dapat menampilkan apa pun, dan tidak ada yang dapat ditambahkan ke file yang sudah ditutup. Data baru masuk ke file baru,
       yang menjadi topik Bab 5.
 
-      ## Apa yang dipilih
+      ## Rekomendasi
 
       | Pengaturan | Mulai dengan | Ubah bila |
       |---|---|---|

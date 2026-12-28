@@ -18,12 +18,12 @@ cells:
         level: "SQL with joins and groups; some bits and bytes"
       ---
   - n: 1
-    en: "49008392ccba"
+    en: "e950f5afba8f"
     text: |-
       # Chapter 16: Tiles and topology
 
       The 438 village borders have 439,336 points. A web map of the province cannot show them, and a phone should not have to load them. Two steps solve this: simplify the borders,
-      and cut the map into tiles. Both can go wrong quietly. Simplifying tears neighbours apart, and tiles count the same village many times. This chapter
+      and cut the map into tiles. Both can go wrong without a warning. Simplifying separates neighbours, and tiles count the same village many times. This chapter
       does both steps in DuckDB, and measures what each one costs.
   - n: 2
     en: "3f4a2e2d97f1"
@@ -37,20 +37,20 @@ cells:
       - read a vector tile byte by byte;
       - choose the detail for each zoom level.
   - n: 3
-    en: "38b8730a09bc"
+    en: "e39c468129d8"
     text: |-
-      ## 1. Do the villages fit together?
+      ## 1. Check the shared borders
 
       Polygons that cover an area without gaps and overlaps, and share their borders exactly, are called a **coverage**. Shared means that both neighbours store the same points.
       `ST_CoverageInvalidEdges_Agg` returns the borders that break the rule, or nothing when all is well (ledger L43). We test the file, and then a copy
       in which one village was moved by one metre.
   - n: 5
-    en: "b96c437073d7"
+    en: "31af3fc16afe"
     text: |-
       **Look before moving on.** The publisher's borders fit exactly, although most of them are not final yet (Chapter 3). Run this test on any set of borders before you
       simplify or merge it. If it fails, `ST_CoverageClean` can repair small faults.
 
-      ## 2. Simplifying one at a time
+      ## 2. Simplify each village separately
 
       The usual function simplifies each polygon by itself. It keeps every polygon valid, and knows nothing about the neighbours. We measure three things afterwards:
       how much ground is counted twice, how much is lost in holes between villages, and how many points are left.
@@ -64,38 +64,37 @@ cells:
       code. And the tolerance means something else than in the first function: it is roughly the square root of the area of the triangles that may go (ledger L45), so
       the same number leaves a different number of points. Compare results, not tolerances.
   - n: 10
-    en: "7981efe31662"
+    en: "591ebf0d3179"
     text: |-
       Orange: published borders. Dark blue: simplified. Village boundaries: Badan Informasi Geospasial (BIG).
 
-      ## 3. The seam between groups
+      ## 3. Borders between groups
 
       For a whole country it is natural to simplify province by province. Here we do it for each regency. Every group is a perfect coverage. What about the whole?
   - n: 12
-    en: "312e7828bf00"
+    en: "ba86a3f27124"
     text: |-
       **Look before moving on.** The seam lies along the borders between regencies. Each group simplified its outer border without knowing that another group has the same one. The third argument set to `false`
-      leaves outer borders alone (ledger L45). Then the pieces fit, at the price of more points along those borders. The same happens with any tool that works in pieces.
+      leaves outer borders alone (ledger L45). Then the pieces fit, at the cost of more points along those borders. The same happens with any tool that works in pieces.
 
       There is also a shorter form, `ST_CoverageSimplify_Agg`, made for `GROUP BY`. In DuckDB 2.0.1 it did not apply the third argument to every group. We ask both forms to keep the outer borders, and measure how far each border moved:
   - n: 14
-    en: "f75ff75962dd"
+    en: "b9f1ba4479c4"
     text: |-
-      **Look before moving on.** We asked both to leave the outer borders alone, so every number should be 0. If the second column has other values, the setting was lost on the way for those
-      regencies, without a message. It can differ from run to run. With `ORDER BY` inside, the short form was right in our tests, but this chapter uses the first form. The general lesson: after a step that promises something, test the promise.
+      **Look before moving on.** We asked both to leave the outer borders alone, so every number should be 0. If the second column has other values, the setting was lost for those regencies, without a message. It can differ from run to run. With `ORDER BY` inside, the short form was right in our tests, but this chapter uses the first form. In general, test the result after each such step.
 
-      ## 4. From a place to a tile
+      ## 4. Find the tile of a place
 
       Web maps cut the world into squares. Zoom 0 is one tile, and each next zoom splits every tile in four. The number of a tile follows from the position in the
       Web Mercator projection, so finding the tiles of a feature is arithmetic. We compute it and check it with `ST_TileEnvelope`.
 
       ![The tile that holds Yogyakarta at the first four zooms, as zoom/column/row. Land: Natural Earth.](../assets/illustrations/16-zoom.en.svg){fig-alt="Four world maps cut into 1, 4, 16 and 64 tiles. The marked tiles are 0/0/0, 1/1/1, 2/3/2 and 3/6/4."}
   - n: 16
-    en: "4df9570f5424"
+    en: "f65c5b4fd8fb"
     text: |-
       **Look before moving on.** Row numbers count from north to south, so `y` runs downwards. Some older tile sets count from the south. If a map shows your data mirrored to the other side of the equator, this is why.
 
-      ## 5. One tile, by hand
+      ## 5. Make and decode one tile
 
       A vector tile holds shapes in small whole numbers. `ST_AsMVTGeom` cuts a shape to the tile and changes its coordinates to a grid of 4,096 by 4,096, and `ST_AsMVT` packs all rows of a group into one binary tile. We make the
       tile that holds the city at zoom 10.
@@ -121,22 +120,22 @@ cells:
       A row of the table becomes one row per tile it touches, and `GROUP BY` puts the tiles together. We do this twice: from the full borders, and from borders simplified for each zoom, as
       a coverage, with a tolerance of two units of the tile's grid.
   - n: 23
-    en: "7860fbdf3c41"
+    en: "7c3ae820a9c6"
     text: |-
-      **Look before moving on.** The grid of the tile throws away detail that does not fit, but only after the whole border has been cut and rounded, and many points survive. Simplifying first makes tiles smaller and saves work.
+      **Look before moving on.** The grid of the tile throws away detail that does not fit, but only after the whole border has been cut and rounded, and many points remain. Simplifying first makes tiles smaller and saves work.
 
       And look at the column of features. There are 438 villages, and the number grows with the zoom, because a village that crosses the edge of a tile is stored in both. **Never count or measure in tiles.** A web page that adds up what it sees in the tiles
       gives wrong totals, and nothing warns you. Tiles are for drawing, and the GeoParquet file is for numbers.
 
-      ## 7. When there is too much in a tile
+      ## 7. Tiles with too many features
 
       Villages are few. How about buildings? We take the tile with the most buildings of the city at three zoom levels.
   - n: 25
-    en: "a5756a8bef88"
+    en: "3563f436fb9c"
     text: |-
       **Look before moving on.** At zoom 12 the tile is more than a megabyte before compression, for shapes that are a few screen pixels wide. The remedy is a decision, not a setting: show buildings from zoom 14 only, and show something else further out, such as the number of buildings by village. Chapter 19 does this.
 
-      ## 8. Keep the tiles
+      ## 8. Save the tiles
 
       A table with `z`, `x`, `y` and the tile is a complete tile set. We save it as Parquet. Chapter 19 packs the same rows in PMTiles, one file that a web map can read in parts, like a COG.
   - n: 27
@@ -165,8 +164,8 @@ cells:
       | The map is empty | Coordinates are not in EPSG:3857 | `ST_Transform` before `ST_AsMVTGeom` |
       | Data appears in the wrong hemisphere | `y` is counted from the south | Use `2**z - 1 - y` |
   - n: 31
-    en: "68ab90d9d3e3"
+    en: "0b8167040cc1"
     text: |-
       ## What comes next
 
-      This ends the part on DuckDB. Part VI begins with [Chapter 17](17-which-format-when.ipynb): it chooses between the formats, builds a catalogue, and publishes these tiles as a live MapLibre map without a server.
+      This ends the part on DuckDB. Part VI begins with [Chapter 17](17-choosing-a-format.ipynb): it chooses between the formats, builds a catalogue, and publishes these tiles as a live MapLibre map without a server.

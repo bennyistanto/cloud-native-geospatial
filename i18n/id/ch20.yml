@@ -57,15 +57,15 @@ cells:
       Kita memerlukan relief yang sesungguhnya untuk diuji: satu blok berisi 4 kali 4 tile pada zoom 12 di sekitar puncak Merapi,
       pada grid peta web. Lahan di luar batas file kita terpotong, dan itu cukup untuk sebuah pengujian.
   - n: 7
-    en: "992dc0c249f0"
+    en: "fe4c1fd52b36"
     id: |-
-      ## 2. Apa yang merusak ketinggian yang dienkode
+      ## 2. Galat pada ketinggian yang dienkode
 
-      Gambar seperti itu tampak aneh tetapi tidak berbahaya, dan setiap program gambar dapat membukanya. Di situlah bahayanya.
+      Setiap program gambar dapat membuka gambar seperti itu, dan mungkin mengubah nilainya.
       Kita melakukan tiga hal yang biasa padanya: menyimpannya sebagai JPEG dengan kualitas tinggi, menyimpannya sebagai PNG, dan
       memperkecilnya dengan merata-ratakan piksel.
   - n: 10
-    en: "f8d0272450f2"
+    en: "85664a21de3e"
     id: |-
       **Lihat dulu sebelum lanjut.** Warna-warna itu adalah digit. Pada "1.999" dan "2.000" setiap digitnya berbeda, meskipun
       kedua angka itu bertetangga; rata-rata digit demi digit tidak ada artinya. Galatnya terletak pada cincin di sekeliling
@@ -75,7 +75,7 @@ cells:
       - hitung zoom yang lebih rendah dari ketinggiannya, jangan pernah dari tile yang sudah jadi;
       - jangan pernah membiarkan pengoptimal gambar umum menyentuh file ini. Banyak alat penerbitan memilikinya.
 
-      ## 3. Seteliti apa, sedalam apa?
+      ## 3. Pembulatan dan tingkat zoom
 
       Biru memuat langkah sebesar 1/256 m, jauh lebih halus daripada galat model ketinggian global. Digit-digit terakhir ini adalah
       derau, dan derau tidak dapat dikompresi. Membulatkan ketinggian lebih dulu membuat tile lebih kecil, sampai batas tertentu:
@@ -86,14 +86,14 @@ cells:
       Peta daringnya membulatkan ke 1/8 m. Berapa tingkat zoom yang diperlukan? Setiap tingkat memiliki sekitar empat kali lebih
       banyak tile daripada tingkat sebelumnya:
   - n: 14
-    en: "77e8414d8120"
+    en: "9e3aaee8d821"
     id: |-
       **Lihat dulu sebelum lanjut.** Zoom 12 sedikit lebih kasar daripada sumbernya yang 30 m, dan zoom 13 sudah lebih halus.
-      Tingkat yang lebih banyak hanya akan menyimpan piksel buatan interpolasi, dengan biaya empat kali lipat. MapLibre
+      Tingkat yang lebih banyak hanya akan menyimpan piksel buatan interpolasi, dengan ukuran empat kali lipat. MapLibre
       memperbesar sendiri tingkat yang paling dalam.
 
-      Satu pelajaran lagi dari pembuatan peta daring ini. Mula-mula kami membuat tile relief hanya untuk provinsi. Dari atas,
-      hasilnya tampak baik. Ketika dimiringkan, ada lubang pada bentang alam di belakang Merapi, karena tampilan miring
+      Kotak wilayah untuk tile relief juga penting. Mula-mula kami membuat tile relief hanya untuk provinsi. Dari atas,
+      hasilnya tampak baik. Ketika dimiringkan, relief di belakang Merapi tidak ada, karena tampilan miring
       memperlihatkan lahan yang jauh di luar wilayah kajian. Sekarang zoom 9 sampai 11 mencakup kotak yang lebih luas
       daripada zoom 12.
 
@@ -116,16 +116,16 @@ cells:
       satu langkah. Kelas adalah nama, bukan besaran, sehingga kita mengambil piksel terdekat, dan kelas yang paling sering muncul
       untuk overview-nya (Bab 7).
   - n: 16
-    en: "bebb40992e16"
+    en: "f4f2b83f0323"
     id: |-
-      ### Jebakannya: luas di peta web
+      ### Luas di peta web
 
       Grid peta web makin meregangkan Bumi ke arah kutub. Grid itu dibuat untuk dilihat. Apa yang terjadi pada orang yang
       menghitung piksel lahan terbangun di file yang diterbitkan?
 
       ![Seberapa besar sebuah area di peta web dibandingkan dengan di elipsoid.](../assets/illustrations/20-stretch.id.svg){fig-alt="Kotak di empat lintang. Luasnya dikalikan 1,01 di khatulistiwa, 1,03 di Yogyakarta, 2,00 di 45 derajat, dan 3,99 di 60 derajat."}
   - n: 18
-    en: "a7f71a089007"
+    en: "24299aa7c4ca"
     id: |-
       **Lihat dulu sebelum lanjut.** Di Yogyakarta galatnya cukup kecil untuk tidak disadari, dan itu lebih buruk daripada galat
       yang besar. Terbitkan COG dalam koordinat aslinya untuk analisis, dan salinannya dalam EPSG:3857 hanya untuk peta.
@@ -145,7 +145,7 @@ cells:
 
       Batas wilayah: Badan Informasi Geospasial (BIG), untuk penggunaan nonkomersial. Tutupan lahan: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium, CC BY 4.0. Ketinggian: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved (ledger L11).
 
-      ## 5. Satu perintah membangun semuanya
+      ## 5. Membangun peta dengan satu perintah
 
       `demo/build.py` mengulang langkah-langkah bagian ini untuk peta daring. Skrip itu membaca desa dan bangunan dari folder
       `sample-data`, serta ketinggian dan tutupan lahan dari COG publik, yang hanya diambil bagiannya untuk Yogyakarta. Hasilnya
@@ -172,7 +172,7 @@ cells:
       `main` berubah. Workflow itu merender tutorial, membangun peta daring ke folder yang sama, memeriksa keduanya, lalu
       menerbitkannya. Inilah langkah-langkah untuk petanya, dari file di repositori ini:
   - n: 22
-    en: "91b0f99dec7f"
+    en: "bc11262b09bb"
     id: |-
       Bila satu langkah gagal, langkah-langkah sesudahnya tidak dijalankan, dan situs lama tetap tersedia. Karena itulah
       pemeriksaan dilakukan sebelum penerbitan.
@@ -185,20 +185,20 @@ cells:
       2. Di pengaturannya, pada Pages, pilih "GitHub Actions" sebagai sumbernya.
       3. Lakukan push untuk sebuah perubahan, dan amati prosesnya di tab "Actions".
 
-      ### Apa yang rusak ketika tidak ada yang mengerjakannya
+      ### Pemeliharaan
 
       Peta ini bergantung pada hal-hal yang dapat diubah pihak lain: pustaka, model ketinggian, tutupan lahan. Kami melindunginya
       dengan dua cara.
 
       - **Versi tetap dengan checksum.** Pembangunan berhenti bila sebuah pustaka tidak sama byte demi byte dengan file yang kami
         uji.
-      - **Latihan mingguan.** Workflow `check-sources.yml` membangun dan memeriksa peta setiap Senin tanpa menerbitkannya, dan
+      - **Uji pembangunan mingguan.** Workflow `check-sources.yml` membangun dan memeriksa peta setiap Senin tanpa menerbitkannya, dan
         membuka issue bila gagal.
 
-      Ada satu kelemahan. Di repositori publik, GitHub mematikan workflow terjadwal setelah 60 hari tanpa kegiatan (ledger L51).
-      Latihan yang tidak memberi kabar mungkin sudah mati, jadi lihatlah tanggal terakhirnya dari waktu ke waktu.
+      Ada satu keterbatasan. Di repositori publik, GitHub mematikan workflow terjadwal setelah 60 hari tanpa kegiatan (ledger L51).
+      Bila tidak pernah ada issue, uji itu mungkin sudah dinonaktifkan, jadi periksalah tanggal terakhir dijalankannya dari waktu ke waktu.
 
-      ## 7. Berapa pengunjung?
+      ## 7. Kapasitas pengunjung
 
       GitHub Pages mengizinkan situs sebesar 1 GB, dan meminta agar lalu lintasnya tetap di bawah 100 GB per bulan (ledger L1).
       Kami mengukur tampilan awal peta daring di jendela peramban berukuran 1.200 kali 760 piksel (ledger L59).
@@ -234,9 +234,9 @@ cells:
       | Workflow gagal di "deploy" | Pages belum diatur ke GitHub Actions | Pengaturan repositori, Pages, Source |
       | Peta baru tidak muncul | Peramban menampilkan yang lama | Muat ulang tanpa cache; lihat waktu pembangunannya di `built.txt` |
   - n: 28
-    en: "8a37e2a8afe2"
+    en: "c17a25b03474"
     id: |-
-      ## Akhir tutorial, dan apa yang Anda miliki
+      ## Ringkasan
 
       Anda memulai dengan satu file jarak jauh dan pertanyaan tentang bagaimana program dapat membaca sebagian darinya. Sekarang
       Anda dapat mengatur tata letak GeoParquet, COG, dan Zarr sesuai pertanyaan yang diajukan orang, mengajukan pertanyaan itu

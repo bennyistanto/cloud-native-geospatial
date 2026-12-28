@@ -126,7 +126,7 @@ cells:
       Overture stores every building's bounding box in the `bbox` columns, so these values give the area each row group
       covers, and show which one holds the point.
   - n: 24
-    en: "d8486a15a361"
+    en: "45e3a5f08e9c"
     text: |-
       Buildings: Overture Maps Foundation, © OpenStreetMap contributors and other sources, under the Open Database License
       (ledger L8).
@@ -135,7 +135,7 @@ cells:
       file. The file is sorted so that neighbours are stored together. Without that order, the buildings around one point
       would be spread over many row groups, and reading them would mean fetching far more of the file.
 
-      ## 5. What was read, and where it sits in the file
+      ## 5. What was read from each file
 
       The table puts the readings side by side, and the figure shows where in each file they sit.
   - n: 27
@@ -145,16 +145,16 @@ cells:
       seen. Both readers did the same two things: read an index, then read what the index pointed to. The COG keeps its
       index at the start, and Parquet keeps it at the end.
   - n: 28
-    en: "36a27dd4ac08"
+    en: "bf2c1bcf6721"
     text: |-
       ## 6. What a request costs
 
-      So far we counted bytes. But you wait in seconds, and a request costs time even if it brings only one byte: the question has to travel to the server, here in Frankfurt in Germany (Amazon calls the place `eu-central-1`), and the answer has to come back. To measure this we need
+      So far we counted bytes. But you wait in seconds, and a request costs time even if it brings only one byte: the request has to reach the server, here in Frankfurt in Germany (Amazon calls the place `eu-central-1`), and the answer has to come back. To measure this we need
       a small client that keeps its connection open, as the good libraries do.
   - n: 30
-    en: "df615d99a19e"
+    en: "b3f0c502ec57"
     text: |-
-      **Look before moving on.** Opening a secure connection takes several trips by itself, before the first question. HTTP/1.1 keeps a connection open unless told otherwise (ledger L63), but a program must use that. A script that opens a new connection for each read pays the higher price every time. `RangeFile` in section 4 is such a script.
+      **Look before moving on.** Opening a secure connection takes several trips by itself, before the first question. HTTP/1.1 keeps a connection open unless told otherwise (ledger L63), but a program must use that. A script that opens a new connection for each read has the longer delay every time. `RangeFile` in section 4 is such a script.
 
       Now larger pieces, on one open connection. Each size is fetched five times from different places, and we keep the middle one. The delay comes from the small sizes and the speed from the largest one, because short reads often arrive in a fast burst that a long read cannot keep up.
   - n: 33
@@ -172,15 +172,15 @@ cells:
 
       A model is useful when it predicts something it has not seen. We need 16 pieces of 50 kB that lie 1 MB apart, which is what a badly ordered file asks for. There are three ways to get them, and a fourth: take the whole file.
   - n: 35
-    en: "1c53af3c3ebb"
+    en: "a6a8f222e780"
     text: |-
       **Look before moving on.** Compare the last two columns. The model is simple and a real network is restless, so do not expect equal numbers. It is good enough if it puts the plans in the right order. It is weakest for the whole file: the speed of a network changes from minute to minute, and a long transfer often runs slower than a short one.
 
       ### Two rules from the model
 
-      **When to read across a gap.** Two pieces with a gap between them can be fetched with two requests, or with one that brings the useless bytes too. One request is quicker as long as the gap takes less time to cross than a new question: `gap < delay × speed`. Good readers do this by themselves.
+      **When to read across a gap.** Two pieces with a gap between them can be fetched with two requests, or with one that brings the useless bytes too. One request is quicker as long as the gap takes less time to cross than a new question: `gap < delay × speed`. The zarr library does it inside a shard, for gaps of up to 1 MiB (ledger L34).
 
-      **How many requests are too many.** The second rule is the trap of this chapter. The share of the file that you fetch says little about the time:
+      **How many requests are too many.** The share of the file that you fetch says little about the time:
   - n: 37
     en: "c2e2cfcdbed3"
     text: |-
@@ -203,9 +203,9 @@ cells:
 
       The delay belongs to the distance between you and the server. A program in the same data centre waits far less, so the best piece for it is smaller. For readers far away, make the pieces larger.
   - n: 40
-    en: "8469e1f06736"
+    en: "b1cdcf56bc7e"
     text: |-
-      ## 7. When it helps, and when it does not
+      ## 7. When range requests help
 
       - **It helps when you need a small part of a large file**: one area, one column, or a low-resolution view.
       - **It does not help when you need everything.** Reading a whole file in pieces moves at least as many bytes as

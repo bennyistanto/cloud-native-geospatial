@@ -45,19 +45,19 @@ cells:
       - change the layout without reading everything hundreds of times;
       - avoid losing data when several programs write at once.
   - n: 3
-    en: "279dbbba9571"
+    en: "b71178187c67"
     text: |-
-      ## 1. The data and three questions
+      ## 1. The data and three test queries
 
       We load four years of daily rain for Java (ledger L32) into memory. It is a block of 1,461 days by 64 by 192 pixels.
   - n: 5
-    en: "7682d32defce"
+    en: "b607a06a70b1"
     text: |-
       The stores go to a temporary folder and not into the project. Zarr writes many small files, and a folder that is
       synchronised with a cloud service has to upload each of them. It may also lock one while the program still needs it. That
       happened while this chapter was prepared.
 
-      ## 2. Predict, then measure
+      ## 2. Predicted and measured cost
 
       A reader must fetch every chunk that the question touches, and always whole chunks. So the number of requests is
       arithmetic, and the bytes follow from the average size of a chunk.
@@ -89,14 +89,14 @@ cells:
       the series they rise twelvefold. The index explains only a little of it, 71 kB. The rest is a decision of the library. zarr joins chunks of a shard into one request when the
       gap between them is below a limit, 1 MiB unless you change it (ledger L34), and throws the bytes in the gaps away. We change the limit.
   - n: 14
-    en: "53f364f066b8"
+    en: "38508b326192"
     text: |-
       **Look before moving on.** With no gap allowed, the shard costs as many bytes as the separate files plus the index. Chunks that touch each
       other are still joined, which is why the series needs fewer requests. A larger gap buys fewer requests
       with more bytes. The best limit is the number of bytes that your line carries during the delay of one request, as in Chapter 5: with 200 ms and 19 MB
       per second that is about 4 MB, so the default suits a distant store. On a slow or metered line, lower it.
 
-      Shards have another price, and it is paid by the writer.
+      Shards also have a cost for the writer.
   - n: 16
     en: "3653f3be608e"
     text: |-
@@ -108,15 +108,15 @@ cells:
 
       Two settings matter most: the shuffle, which Chapter 9 undid by hand, and the number of digits. First the codecs.
   - n: 18
-    en: "8f704b3efa92"
+    en: "6545855e41ea"
     text: |-
       **Look before moving on.** Without a codec the array already takes less than its 72 MB in memory, because chunks of open sea are not written at all. Zstandard
       needs a third less space than LZ4, and the shuffle saves another 13%. Shuffling single bits is worse here, and the higher level takes four times as long to write
       for little gain. On other data the order can change, so measure on your own. The rest depends on the digits.
 
-      ## 5. Digits that mean nothing
+      ## 5. Rounding to fewer digits
 
-      A 4-byte decimal number holds about 7 digits. Nobody knows rainfall that well, and random digits do not compress. We can set
+      A 4-byte decimal number holds about 7 digits. Rainfall is not measured that precisely, and random digits do not compress. We can set
       the last binary digits to zero. The number stays an ordinary decimal number, and every program can read it, but the codec
       finds long runs of zeros. This is called bit rounding.
 
@@ -140,30 +140,30 @@ cells:
       The data exists in chunks of one day, and you need time series. To write one new chunk, a program must open every old
       one. If it then forgets them, it does so again for the next. We time 3 of the 24 new chunks and estimate the rest.
   - n: 24
-    en: "563c240603d4"
+    en: "da05510acf32"
     text: |-
       **Look before moving on.** The data is the same and the memory decides the time. Read as much as fits, and write whole
       chunks of the new store. For data that is much larger than memory, do it in two steps with a store of
       intermediate chunks between them.
 
-      ## 7. A trap: two writers, one chunk
+      ## 7. Two writers on one chunk
 
       Several programs may write one store at the same time, which is one of the reasons to use Zarr. There is one condition. We let two
       threads write two halves of an array, with no overlap at all.
 
-      ![How the half of the first writer disappears.](../assets/illustrations/10-two-writers.en.svg){fig-alt="Writers A and B both read the empty chunk, each fills one half, and each writes the whole chunk back. B writes last, so the half of A is empty again."}
+      ![How the data of the first writer is lost.](../assets/illustrations/10-two-writers.en.svg){fig-alt="Writers A and B both read the empty chunk, each fills one half, and each writes the whole chunk back. B writes last, so the half of A is empty again."}
   - n: 26
-    en: "2e128329f81c"
+    en: "f3f4b009ea36"
     text: |-
       **Look before moving on.** To write half a chunk, a program reads it, changes its half and writes all of it back. Two
-      programs do this at the same time, and the last one wins. There is no error, and the lost values read as the fill
+      programs do this at the same time, and the last one overwrites the other. There is no error, and the lost values read as the fill
       value. The third line shows the same for a shard, although each writer has a chunk of its own: the shard is the unit of
       writing.
 
       So give each writer whole shards. xarray checks this for you when it writes in parallel, unless you turn off `safe_chunks`
       (ledger L35).
 
-      ## What to choose
+      ## Recommendations
 
       | Decision | Rule |
       |---|---|
@@ -191,9 +191,9 @@ cells:
       | `PermissionError` on Windows | Another program, often a synchronisation service, holds a file | Write to a folder outside it |
       | The store is larger than the netCDF file it came from | No shuffle, or chunks so small that nothing repeats | Compare codecs as in section 4, and use larger chunks |
   - n: 30
-    en: "3ab2b8c99d95"
+    en: "37ed7398442b"
     text: |-
       ## What comes next
 
-      [Chapter 11](11-zarr-that-grows.ipynb) adds time: new days every month, copies at lower detail, and netCDF files that become a
+      [Chapter 11](11-appending-and-virtual-zarr.ipynb) adds time: new days every month, copies at lower detail, and netCDF files that become a
       Zarr store without being copied.

@@ -46,9 +46,9 @@ cells:
       - estimate the cost of a question from the metadata, before you ask it;
       - recognise the case where lost data looks like real data.
   - n: 3
-    en: "2cd2b8cb6155"
+    en: "f4432ba40460"
     text: |-
-      ## 1. A store is a dictionary
+      ## 1. The structure of a store
 
       A Zarr store maps names to bytes. On a web server the names are paths. There is no server program and no index to load:
       if you know the name, you can fetch the bytes.
@@ -56,13 +56,13 @@ cells:
       ERA5 is a reconstruction of the weather of the world for every hour since 1940, at about 25 km. Google hosts a copy as Zarr
       (ledger L29). We ask for the description of one variable, air pressure at sea level.
   - n: 5
-    en: "74eb693d8c03"
+    en: "a9db0c824c3e"
     text: |-
       **Look before moving on.** `shape` counts hours, latitudes and longitudes. `chunks` says that each hour is one chunk, which
       holds the whole world. `zarr_format` is 2, the older version of the format, in spite of the name of the folder.
       The file name of a chunk is its position in the grid of chunks, with dots between the numbers.
 
-      ## 2. From a date to a file
+      ## 2. Find the chunk of a date
 
       The time axis has its own description. It counts hours since 1900, and the grid starts at the north pole and at longitude 0.
       On 30 November 2017 a tropical cyclone, Dahlia, was south of the Sunda Strait (ledger L30).
@@ -84,12 +84,12 @@ cells:
       LZ4 itself is small enough to write down. Its output is made of two moves: copy some new bytes, then repeat some bytes
       that came earlier.
   - n: 12
-    en: "f62943182fbe"
+    en: "b8011f3c2234"
     text: |-
       Contains modified Copernicus Climate Change Service information; neither the European Commission nor ECMWF is responsible
       for any use of it (ledger L29). DI Yogyakarta: BIG.
 
-      ## 4. What would another question cost?
+      ## 4. The cost of other queries
 
       That map took one request. The metadata is enough to work out what any other question would take, because the number of
       chunks is plain arithmetic. We assume that every chunk is as large as the one we fetched.
@@ -119,7 +119,7 @@ cells:
 
       ![A shard, and the two reads that find one chunk in it. Not all 192 chunks are drawn.](../assets/illustrations/09-shard.en.svg){fig-alt="A long bar of chunks with an index at the end. The reader takes the index first and then a single chunk."}
   - n: 18
-    en: "2f47bb8467d5"
+    en: "8e57de74f1d1"
     text: |-
       **Look before moving on.** Empty chunks are open sea, where CHIRPS has no values. The index says so, and a reader skips them
       without a request.
@@ -129,13 +129,13 @@ cells:
       28 November 2017. QGIS finds no coordinate system in this store, so set EPSG:4326 yourself. It also leaves a file ending in
       `.aux.xml` inside the store: delete it before you publish the store (ledger L67).
 
-      ## 6. Four years at one place
+      ## 6. A four-year time series at one place
 
       Now the question that was so expensive in section 4: one place through time. The place is the centre of Yogyakarta. For each
       shard we fetch the index, then only the chunks that hold this pixel. Their inner codec is Blosc again, this time with
       Zstandard inside, so our decoder needs another decompressor and no other change.
   - n: 21
-    en: "0c032762f079"
+    en: "9190ba26516d"
     text: |-
       **Look before moving on.** On 28 November 2017 Yogyakarta was under the rain of another storm, Cempaka. Floods and landslides were
       reported in hundreds of places in the province (ledger L30). The value here is an average over a pixel of about 5 by 5 km from
@@ -145,13 +145,13 @@ cells:
       apart into one request (ledger L34), and here the gaps are larger than the chunks. For a far server that is a good trade, and for
       a slow line it is not. Chapter 10 measures the setting.
 
-      ## 7. A trap: a lost chunk is not an error
+      ## 7. Missing chunks give no error
 
       What happens if a file is missing? A store may leave out a chunk that holds nothing but the fill value, so a reader treats a
       missing file as "all fill value" (ledger L34). It cannot know whether the chunk was never written, or lost in a copy. We
       make a small store of rainfall that uses 0 as its fill value, and lose one file.
   - n: 23
-    en: "735a6d3add9b"
+    en: "b47a69fec236"
     text: |-
       **Look before moving on.** A quarter of the area reads as a dry day during a storm. Three habits help:
 
@@ -161,7 +161,7 @@ cells:
 
       Shards help too. Inside a shard the index marks empty chunks, so "empty" and "lost" are different there.
 
-      ## 8. When Zarr is the wrong choice
+      ## 8. When not to use Zarr
 
       - **One picture, for people with GIS programs.** A COG is one file, and every GIS program opens it.
       - **A few numbers at scattered places.** A table in Parquet is smaller and has names, types and SQL.

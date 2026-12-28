@@ -97,7 +97,7 @@ cells:
       diketahui. Namun hanya sedikit orang yang memakai ketinggian secara langsung. Yang dipakai adalah **kemiringan**, yang
       dihitung dari selisih antara piksel bertetangga, dan galat kecil pada ketinggian dapat menjadi besar di sana.
   - n: 14
-    en: "335b332b1691"
+    en: "791d99705679"
     id: |-
       Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under
       COPERNICUS by the European Union and ESA; all rights reserved (ledger L11).
@@ -105,7 +105,7 @@ cells:
       **Lihat dulu sebelum lanjut.** Dengan toleransi nol, LERC bersifat lossless dan lebih besar daripada Zstandard dengan
       predictor di bagian 4. LERC hanya menguntungkan bila Anda mengizinkan galat.
 
-      Izin itu adalah jebakan, karena galat ketinggiannya tetap di dalam batas, persis seperti yang dijanjikan, dan setiap
+      Ini mudah terlewat, karena galat ketinggiannya tetap di dalam batas, persis seperti yang dijanjikan, dan setiap
       pemeriksaan ketinggian akan lolos. Kerusakannya muncul pada apa yang diturunkan orang dari data itu. Di lahan datar,
       toleransi satu meter meninggalkan petak-petak yang sama sekali tidak memiliki kemiringan, sekitar seperempat luasnya, dan
       dalam model aliran, air tidak tahu harus ke mana. Pilih toleransi berdasarkan penggunaan data yang paling peka, dan
@@ -134,9 +134,9 @@ cells:
       GDAL memakai `CUBIC` untuk citra tanpa palet, kecuali Anda memilih yang lain (ledger L24). Untuk ketinggian, rata-ratanya
       hampir tidak berbeda antarmetode, tetapi lihatlah titik tertinggi dan kemiringannya.
   - n: 18
-    en: "10100f6e9624"
+    en: "f6c56142da40"
     id: |-
-      **Lihat dulu sebelum lanjut.** Rata-ratanya bertahan. Titik tertingginya tidak, kecuali dengan `NEAREST`, yang kebetulan
+      **Lihat dulu sebelum lanjut.** Rata-ratanya hampir tidak berubah. Titik tertingginya tidak, kecuali dengan `NEAREST`, yang kebetulan
       mengambil piksel di dekatnya. `CUBIC` mencapai nilai di bawah titik terendah citra penuh, karena metode ini mencocokkan
       kurva melalui piksel-pikselnya, dan sebuah kurva dapat melampaui nilai aslinya. Kemiringannya turun menjadi kurang dari
       setengah: kemiringan bergantung pada ukuran piksel. Peta kemiringan yang dihitung dari overview bukan versi kasar dari
@@ -155,9 +155,9 @@ cells:
 
       ## 9. File untuk bab-bab berikutnya
   - n: 22
-    en: "a9152179b693"
+    en: "d20d7d75aae2"
     id: |-
-      ## Apa yang dipilih
+      ## Rekomendasi
 
       | Pengaturan | Ketinggian dan hasil pengukuran lain | Kelas |
       |---|---|---|
@@ -187,9 +187,9 @@ cells:
       | Program lain tidak dapat membuka file | Program itu tidak mengenal kompresinya | Tulis dengan `DEFLATE` |
       | Sel pertama lambat | Sel itu menyalin sekitar 30 MB dari dua penyimpanan jarak jauh | Tunggu, atau perkecil `window` |
   - n: 26
-    en: "7e981824354d"
+    en: "aa089cc492d8"
     id: |-
       ## Berikutnya
 
-      [Bab 8](08-cogs-at-scale.ipynb) membaca COG dalam jumlah besar: pengaturan jaringan, permintaan paralel, dan statistik
+      [Bab 8](08-reading-many-cogs.ipynb) membaca COG dalam jumlah besar: pengaturan jaringan, permintaan paralel, dan statistik
       setiap desa dari dua raster jarak jauh sekaligus.

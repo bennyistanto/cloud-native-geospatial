@@ -32,9 +32,9 @@ pengantar pertama untuk Python atau SIG.
   Parquet, direktori COG, indeks shard Zarr, dan tile di dalam file PMTiles.
 - **Semuanya diukur.** Permintaan, byte, dan detik dihitung di dalam notebook. Pencarian yang sama memerlukan 661
   permintaan pada folder berisi file kecil dan 3 pada satu file Parquet (Bab 18).
-- **Dari dua sisi.** Anda membaca yang diterbitkan orang lain, lalu menulis file sendiri dan menguji berapa biaya pilihan
+- **Membaca dan menulis.** Anda membaca yang diterbitkan orang lain, lalu menulis file sendiri dan menguji berapa biaya pilihan
   urutan, ukuran blok, dan bentuk chunk bagi pembaca Anda.
-- **DuckDB lebih dari sekadar tabel.** Bagian V memakai SQL untuk medan, untuk membandingkan dua rilis, untuk layanan
+- **DuckDB untuk medan, layanan web, dan tile.** Bagian V memakai SQL untuk medan, untuk membandingkan dua rilis, untuk layanan
   web, dan untuk tile peta.
 - **Setiap bab diakhiri titik periksa** yang berhenti dengan galat bila hasilnya tidak sesuai dengan teks.
 
@@ -68,7 +68,7 @@ flowchart TB
   S["File di server web<br/>bangunan, elevasi, tutupan lahan, cuaca, daftar citra"] -->|Bab 1 dan 2| A["Jawaban pertama dari sebagian file<br/>dan cara memperkirakan waktunya"]
   A -->|Bab 3 sampai 5| B["GeoParquet<br/>desa dan bangunan, diurutkan, dibagi, dan diindeks"]
   A -->|Bab 6 sampai 8| C["COG<br/>elevasi dan tutupan lahan provinsi"]
-  A -->|Bab 9 sampai 11| D["Zarr<br/>hujan harian empat tahun yang dapat bertambah"]
+  A -->|Bab 9 sampai 11| D["Zarr<br/>hujan harian empat tahun, ditambah setiap bulan"]
   B -->|Bab 12, 14 sampai 16| E["Jawaban dengan SQL<br/>join, perubahan, layanan web, tile"]
   C -->|Bab 13| E
   E -->|Bab 17 dan 18| F["Format yang tepat untuk setiap pertanyaan<br/>dan katalog untuk menemukan filenya"]

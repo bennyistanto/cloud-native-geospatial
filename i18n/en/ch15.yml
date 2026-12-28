@@ -36,14 +36,14 @@ cells:
       - find scenes that are clear over your area, not only clear on average;
       - avoid dates that shift by a day.
   - n: 3
-    en: "0cb712fc8fda"
+    en: "71bec54af80c"
     text: |-
-      ## 1. A search is an address
+      ## 1. A search as a web address
 
       STAC is a common way to describe satellite scenes. A STAC service takes a search as an address: a collection, a box, a time and a limit. Earth Search by
       Element 84 is such a service, free to use (ledger L41). We ask for Sentinel-2 scenes over the province in July 2026.
 
-      ![The search, taken apart.](../assets/illustrations/15-address.en.svg){fig-alt="The address of a STAC search in six parts: the service, the search, the collection, the box, the time and the limit."}
+      ![The parts of the search address.](../assets/illustrations/15-address.en.svg){fig-alt="The address of a STAC search in six parts: the service, the search, the collection, the box, the time and the limit."}
   - n: 5
     en: "febba6544d60"
     text: |-
@@ -82,11 +82,11 @@ cells:
       Each scene has a footprint, the ground it really covers. Some hold only a corner of their tile. The question "how often was this village seen whole?" is now
       a spatial join between a web service and a local file.
   - n: 14
-    en: "a7ac60273013"
+    en: "2b901dff93b5"
     text: |-
       Scene list: Copernicus Sentinel data 2025 and 2026 (ledger L42), from Earth Search by Element 84.
 
-      ## 4. Cloudy where?
+      ## 4. Cloud cover over the city
 
       `eo:cloud_cover` is one number for a scene of about 110 by 110 km. The city of Yogyakarta is a small part of that. Every scene comes with a classified image in
       which certain values mean cloud, shadow or thin cirrus (ledger L44). Our small table has no addresses of images, so we ask for them now, only for the
@@ -103,33 +103,33 @@ cells:
 
       The US Geological Survey offers its earthquake list as CSV at a web address (ledger L39). DuckDB reads it as any CSV file.
   - n: 19
-    en: "54f047bbbded"
+    en: "d8c109edeef1"
     text: |-
       **Look before moving on.** The first row is the Yogyakarta earthquake of May 2006 (ledger L40). The distance is measured to the centre of the nearest village. One point
       cannot describe an earthquake, so do not read this village as the place with the most damage.
 
-      ### The date that moves
+      ### Dates and time zones
 
       On which day was it? The table above gives the time in UTC. We ask for the date in two time zones.
 
       ![The same earthquake on two calendars.](../assets/illustrations/15-two-days.en.svg){fig-alt="Two time bars. At 22:53 on 26 May in UTC it is already 05:53 on 27 May in Yogyakarta."}
   - n: 21
-    en: "508ea4971acd"
+    en: "9e5000853520"
     text: |-
       **Look before moving on.** The moment is the same: 22:53 in UTC is 05:53 the next morning in Yogyakarta. But the **day** is not, and `::DATE` uses the time zone of the
       session. DuckDB takes that from the computer, so the same query gives different daily counts on a laptop in Indonesia and on a server in Europe. Set `TimeZone` at the
       start of every script, and write `AT TIME ZONE` where a local day is meant.
 
-      ## 6. How a service says "too much"
+      ## 6. Limits of a service
 
-      The STAC service sent a page and stayed silent. The earthquake service has a limit too, 20,000 events. We ask for more.
+      The STAC service sent one page without a warning. The earthquake service has a limit too, 20,000 events. We ask for more.
   - n: 23
-    en: "71662fc7aedd"
+    en: "b4c42be13fff"
     text: |-
       **Look before moving on.** This is the better behaviour: a clear refusal. The remedy is the one from section 2, a list of addresses with a shorter period in each. For any new service,
       find out its limit first, and test what happens above it.
 
-      ## 7. Keep the answer
+      ## 7. Save the result
 
       A service can change its answer tomorrow. For work that must be repeatable, save what you used, with the search and the time.
   - n: 25

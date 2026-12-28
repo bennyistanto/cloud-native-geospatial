@@ -2,7 +2,7 @@
 # Review: edit the `id` text; the English of each entry is in i18n/en/ch17.yml under the same n.
 # `en` is the sha1[:12] of the English block; build stops when it no longer matches.
 chapter: 17
-source: en/17-which-format-when.ipynb
+source: en/17-choosing-a-format.ipynb
 code:
   "helper = ProcessPoolExecutor(1)                                            # pyogrio blocks Python while it reads, and our server is in this Python": "helper = ProcessPoolExecutor(1)                                            # pyogrio menahan Python selama membaca, dan server kita berada di Python ini"
   "    \"\"\"Run one question on one format and note what the server sent.\"\"\"": "    \"\"\"Jalankan satu pertanyaan pada satu format dan catat apa yang dikirim server.\"\"\""
@@ -12,10 +12,10 @@ code:
   "#| fig-alt: \"Three dot plots, one each for heights, rain and buildings. Every row is a question and every dot a format, placed by the kilobytes it fetched on a logarithmic scale. In several rows the dots lie more than ten times apart, and no format is the leftmost in all rows.\"": "#| fig-alt: \"Tiga diagram titik, masing-masing untuk ketinggian, hujan, dan bangunan. Setiap baris adalah satu pertanyaan dan setiap titik satu format, ditempatkan menurut kilobyte yang diambilnya pada skala logaritmik. Di beberapa baris, titik-titiknya terpisah lebih dari sepuluh kali lipat, dan tidak ada format yang berada paling kiri di semua baris.\""
 cells:
   - n: 0
-    en: "9eb458ce505c"
+    en: "b66dec75e61a"
     id: |-
       ---
-      title: "Bab 17: Format mana, kapan"
+      title: "Bab 17: Memilih format"
       glance:
         build: "data yang sama dalam beberapa format, pertanyaan yang sama untuk masing-masing, dan tabel biaya setiap jawaban"
         needs: "Bab 5 dan 7 sudah dijalankan, yang menulis data/buildings_city.parquet dan data/dem_diy.tif"
@@ -23,9 +23,9 @@ cells:
         level: "Python; Bagian II sampai IV untuk format-formatnya sendiri"
       ---
   - n: 1
-    en: "c33f9906625d"
+    en: "3889cf9f216c"
     id: |-
-      # Bab 17: Format mana, kapan
+      # Bab 17: Memilih format
 
       Bagian-bagian sebelumnya membongkar setiap format satu per satu. Bab ini menyandingkannya. Kita menyimpan ketinggian yang
       sama, hujan yang sama, dan bangunan yang sama dalam beberapa format, menyajikannya dari server web yang lambat di komputer
@@ -41,23 +41,23 @@ cells:
       - melihat apa yang hilang ketika data berpindah ke format lain;
       - memilih format dari pertanyaan yang akan diajukan orang.
   - n: 3
-    en: "59b141370748"
+    en: "f977ef733583"
     id: |-
-      ## 1. Pengujian yang adil
+      ## 1. Metode pengujian
 
       Tiga aturan membuat perbandingan menjadi adil. Setiap salinan memuat nilai yang sama. Setiap pembaca mulai dengan cache
       kosong. Selain itu, kita menghitung permintaan dan byte di server, karena detik bergantung pada jaringan. Server menunggu
       20 milidetik sebelum setiap jawaban. Untuk Zarr kita memakai pengaturan dari Bab 10 yang mencegahnya menggabungkan chunk
       yang berjauhan.
   - n: 5
-    en: "e62e9d914ad3"
+    en: "411f3a502939"
     id: |-
-      ## 2. Citra: ketinggian
+      ## 2. Data raster: ketinggian
 
       Model ketinggian dari Bab 7 disimpan sebagai COG, sebagai array Zarr dengan chunk berukuran sama 256 kali 256 piksel dalam
       satu shard, dan sebagai tabel piksel Parquet yang diurutkan menurut blok yang sama (Bab 13).
   - n: 7
-    en: "612e1d87f85d"
+    en: "a2523c6726e1"
     id: |-
       **Lihat dulu sebelum lanjut.** Untuk sebuah jendela, COG dan Zarr hampir setara, karena keduanya berupa blok dengan daftar
       posisi. Perbedaannya ada pada gambar kecil: COG memiliki overview dan dua lainnya tidak, sehingga keduanya harus membaca
@@ -65,12 +65,12 @@ cells:
       melewati setiap row group yang tetap di bawah 1.000 m. Kedua format lainnya tidak mengetahui isi sebuah blok sebelum blok
       itu dibaca.
 
-      ## 3. Kubus: hujan
+      ## 3. Deret waktu: curah hujan
 
       Hujan harian selama empat tahun di Jawa berasal dari store di Bab 9. Kita menambahkan GeoTIFF dengan satu band per hari, dan
       tabel dengan satu baris per piksel dan hari.
   - n: 9
-    en: "b634385c6439"
+    en: "772ea60deac2"
     id: |-
       **Lihat dulu sebelum lanjut.** Satu band per hari tepat untuk peta satu hari dan salah untuk deret waktu, yang memerlukan
       sepotong dari setiap band: pertanyaan itu mengambil lebih banyak daripada isi seluruh file, karena setiap pembacaan kecil
@@ -78,13 +78,13 @@ cells:
       direncanakan Bab 10. Pilihan chunk lain akan memindahkan biaya dari satu pertanyaan ke pertanyaan lain. Pilihan itulah
       keputusan yang sebenarnya, lebih daripada nama formatnya.
 
-      ## 4. Bentuk: bangunan
+      ## 4. Data vektor: bangunan
 
       Untuk data vektor kita memakai bangunan di tengah kota, dan membandingkan GeoParquet dengan tiga format yang lebih tua atau
       lebih sederhana. FlatGeobuf memiliki indeks spasial di awal file (ledger L52). GeoPackage adalah basis data dalam satu file.
       GeoJSON adalah teks.
   - n: 11
-    en: "81309653ae55"
+    en: "50da14157f6a"
     id: |-
       Bangunan: © OpenStreetMap contributors, Microsoft, Google, oleh Overture Maps Foundation, di bawah ODbL (ledger L8).
       Ketinggian: Copernicus DEM (ledger L11). Hujan: CHIRPS version 3 (ledger L32).
@@ -99,21 +99,21 @@ cells:
       bangunan, pertanyaan yang sama memerlukan 2,4 MB, dan wilayah kecil 2,2 MB dan bukan 0,8 (ledger L56). Bila Anda
       menginginkan seluruh file, unduhlah.
 
-      ## 5. Apakah jawabannya sama?
+      ## 5. Membandingkan jawaban
 
       Perbandingan biaya tidak ada artinya bila jawabannya berbeda. Kita membandingkan setiap format dengan format pertama.
   - n: 13
-    en: "41160b97d91f"
+    en: "65b7476c6a86"
     id: |-
       **Lihat dulu sebelum lanjut.** Semua jawaban sama kecuali satu. Gambar kecilnya berbeda, karena COG menjawab dari overview
       yang dihitung seseorang sebelumnya, dengan metode yang mungkin tidak Anda ketahui, sedangkan yang lain menghitung
       rata-ratanya sekarang. Untuk gambar, ini tidak masalah. Untuk angka, baca resolusi penuhnya.
 
-      ### Apa yang hilang di perjalanan
+      ### Informasi yang hilang saat konversi
 
-      Nilai-nilainya bertahan. Apakah maknanya juga?
+      Nilai-nilainya tidak berubah. Apakah maknanya juga?
   - n: 15
-    en: "f9190df5d10b"
+    en: "7589b6ae1ea6"
     id: |-
       **Lihat dulu sebelum lanjut.** Tidak ada yang gagal, tetapi array ketinggian itu sekarang bisa berada di mana saja di Bumi,
       dan band 332 tidak memiliki tanggal. COG menyimpan tempatnya sendiri. Zarr menyimpan koordinat dan tanggal bila Anda
@@ -121,15 +121,15 @@ cells:
       Konvensi untuk itu, GeoZarr, sedang ditinjau untuk versi 1.0 ketika bab ini ditulis (ledger L53). Dalam tabel piksel,
       tempatnya adalah apa pun yang Anda tuliskan. Ujilah **maknanya** setelah setiap konversi, bukan hanya nilainya.
 
-      Baris terakhir menunjukkan jebakan yang kami alami sendiri saat menulis bab ini. Data hujan tidak memiliki nilai di atas
+      Baris terakhir menunjukkan kesalahan yang kami buat sendiri saat menulis bab ini. Data hujan tidak memiliki nilai di atas
       laut. DuckDB mengembalikan piksel seperti itu sebagai masked array: angka-angkanya, dan di sampingnya daftar angka mana yang
       tidak berlaku. `np.asarray` membuang daftar itu tanpa peringatan, dan "tidak ada data" menjadi "hujan 0 mm".
 
-      ## 6. Gambaran seluruhnya
+      ## 6. Ringkasan hasil pengukuran
   - n: 17
-    en: "05174df0fa7f"
+    en: "d55f26470d9d"
     id: |-
-      ## 7. Cara memutuskan
+      ## 7. Cara memilih
 
       Tuliskan tiga pertanyaan yang akan paling sering diajukan orang. Lalu baca tabel ini dari kiri.
 
@@ -143,7 +143,7 @@ cells:
       | Penyuntingan di satu komputer | GeoPackage | Basis data; baik di diska, buruk lewat jaringan |
       | Menyerahkan beberapa ratus bentuk | GeoJSON | Semua program membacanya |
 
-      ![Tabel yang sama sebagai cara memutuskan.](../assets/illustrations/17-decision.id.svg){fig-alt="Pohon dengan satu pertanyaan dan tujuh jawaban: COG dan Zarr untuk piksel, GeoParquet dan FlatGeobuf untuk bentuk dan tabel, serta PMTiles, GeoPackage, dan GeoJSON untuk keperluan lain."}
+      ![Tabel yang sama sebagai diagram keputusan.](../assets/illustrations/17-decision.id.svg){fig-alt="Pohon dengan satu pertanyaan dan tujuh jawaban: COG dan Zarr untuk piksel, GeoParquet dan FlatGeobuf untuk bentuk dan tabel, serta PMTiles, GeoPackage, dan GeoJSON untuk keperluan lain."}
 
       Dua aturan lagi dari tutorial ini:
 
@@ -167,9 +167,9 @@ cells:
       | GeoPackage mengirim banyak permintaan | Basis data membaca halaman-halaman kecil satu per satu | Unduh, atau konversikan |
       | Zarr terbuka tanpa koordinat | Koordinatnya tidak ditulis | Tulis array `lon`, `lat`, dan `time`, misalnya dengan xarray |
   - n: 21
-    en: "20ef16fbcde7"
+    en: "8eb3227f411a"
     id: |-
       ## Berikutnya
 
-      Format yang baik hanya membantu orang yang tahu bahwa filenya ada. [Bab 18](18-your-own-stac-catalogue.ipynb)
+      Format yang baik hanya membantu orang yang tahu bahwa filenya ada. [Bab 18](18-building-a-stac-catalogue.ipynb)
       mendeskripsikan file Anda dalam katalog yang dapat dicari orang lain.

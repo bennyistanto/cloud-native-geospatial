@@ -20,7 +20,7 @@ cells:
         level: "SQL dengan penggabungan dan pengelompokan; sedikit bit dan byte"
       ---
   - n: 1
-    en: "49008392ccba"
+    en: "e950f5afba8f"
     id: |-
       # Bab 16: Tile dan topologi
 
@@ -40,22 +40,22 @@ cells:
       - membaca vector tile byte demi byte;
       - memilih tingkat detail untuk setiap tingkat zoom.
   - n: 3
-    en: "38b8730a09bc"
+    en: "e39c468129d8"
     id: |-
-      ## 1. Apakah desa-desa itu berimpit?
+      ## 1. Memeriksa batas bersama
 
       Poligon yang menutupi suatu wilayah tanpa celah dan tumpang tindih, dan batas bersamanya persis sama, disebut
       **coverage**. Persis sama berarti kedua tetangga menyimpan titik yang sama. `ST_CoverageInvalidEdges_Agg` mengembalikan
       batas yang melanggar aturan ini, atau tidak mengembalikan apa pun bila semuanya baik (ledger L43). Kita menguji filenya,
       lalu sebuah salinan dengan satu desa yang digeser satu meter.
   - n: 5
-    en: "b96c437073d7"
+    en: "31af3fc16afe"
     id: |-
       **Lihat dulu sebelum lanjut.** Batas dari penerbitnya berimpit persis, meskipun sebagian besar belum final (Bab 3). Jalankan
       uji ini pada kumpulan batas apa pun sebelum Anda menyederhanakan atau menggabungkannya. Bila gagal, `ST_CoverageClean`
       dapat memperbaiki kesalahan kecil.
 
-      ## 2. Menyederhanakan satu per satu
+      ## 2. Menyederhanakan setiap desa secara terpisah
 
       Fungsi yang biasa dipakai menyederhanakan setiap poligon sendiri-sendiri. Fungsi itu menjaga setiap poligon tetap valid, dan
       tidak tahu apa pun tentang tetangganya. Kita mengukur tiga hal sesudahnya: berapa luas lahan yang terhitung dua kali,
@@ -74,16 +74,16 @@ cells:
       dihilangkan (ledger L45), sehingga angka yang sama menyisakan jumlah titik yang berbeda. Bandingkan hasilnya, bukan
       toleransinya.
   - n: 10
-    en: "7981efe31662"
+    en: "591ebf0d3179"
     id: |-
       Oranye: batas yang diterbitkan. Biru tua: yang disederhanakan. Batas desa: Badan Informasi Geospasial (BIG).
 
-      ## 3. Sambungan antarkelompok
+      ## 3. Batas antarkelompok
 
       Untuk seluruh negara, wajar bila penyederhanaan dilakukan provinsi demi provinsi. Di sini kita melakukannya untuk setiap
       kabupaten dan kota. Setiap kelompok adalah coverage yang sempurna. Bagaimana dengan keseluruhannya?
   - n: 12
-    en: "312e7828bf00"
+    en: "ba86a3f27124"
     id: |-
       **Lihat dulu sebelum lanjut.** Sambungannya terletak di sepanjang batas antarkabupaten. Setiap kelompok menyederhanakan
       batas luarnya tanpa mengetahui bahwa kelompok lain memiliki batas yang sama. Argumen ketiga yang diatur ke `false`
@@ -94,14 +94,14 @@ cells:
       tidak menerapkan argumen ketiga pada setiap kelompok. Kita meminta kedua bentuk mempertahankan batas luarnya, dan mengukur
       seberapa jauh setiap batas bergeser:
   - n: 14
-    en: "f75ff75962dd"
+    en: "b9f1ba4479c4"
     id: |-
       **Lihat dulu sebelum lanjut.** Kita meminta keduanya membiarkan batas luar, sehingga setiap angka seharusnya 0. Bila kolom
       kedua berisi nilai lain, pengaturannya hilang di tengah proses untuk kabupaten atau kota itu, tanpa pesan. Hasilnya dapat
       berbeda antareksekusi. Dengan `ORDER BY` di dalamnya, bentuk singkat ini benar dalam uji kami, tetapi bab ini memakai
-      bentuk pertama. Pelajaran umumnya: setelah sebuah langkah menjanjikan sesuatu, ujilah janjinya.
+      bentuk pertama. Secara umum, ujilah hasilnya setelah setiap langkah seperti ini.
 
-      ## 4. Dari tempat ke tile
+      ## 4. Menemukan tile untuk sebuah tempat
 
       Peta web memotong dunia menjadi persegi. Zoom 0 adalah satu tile, dan setiap zoom berikutnya membagi setiap tile menjadi
       empat. Nomor sebuah tile mengikuti dari posisinya dalam proyeksi Web Mercator, sehingga mencari tile sebuah fitur hanyalah
@@ -109,13 +109,13 @@ cells:
 
       ![Tile yang memuat Yogyakarta di empat zoom pertama, sebagai zoom/kolom/baris. Daratan: Natural Earth.](../assets/illustrations/16-zoom.id.svg){fig-alt="Empat peta dunia dipotong menjadi 1, 4, 16, dan 64 tile. Tile yang ditandai adalah 0/0/0, 1/1/1, 2/3/2, dan 3/6/4."}
   - n: 16
-    en: "4df9570f5424"
+    en: "f65c5b4fd8fb"
     id: |-
       **Lihat dulu sebelum lanjut.** Nomor baris dihitung dari utara ke selatan, sehingga `y` mengarah ke bawah. Beberapa kumpulan
       tile lama menghitung dari selatan. Bila sebuah peta menampilkan data Anda tercermin di sisi lain khatulistiwa, inilah
       sebabnya.
 
-      ## 5. Satu tile, secara manual
+      ## 5. Membuat dan mendekode satu tile
 
       Vector tile memuat bentuk dalam bilangan bulat yang kecil. `ST_AsMVTGeom` memotong sebuah bentuk menurut tile dan mengubah
       koordinatnya ke grid berukuran 4.096 kali 4.096, dan `ST_AsMVT` mengemas semua baris sebuah kelompok menjadi satu tile
@@ -147,7 +147,7 @@ cells:
       dua kali: dari batas lengkap, dan dari batas yang disederhanakan untuk setiap zoom, sebagai coverage, dengan toleransi dua
       satuan grid tile.
   - n: 23
-    en: "7860fbdf3c41"
+    en: "7c3ae820a9c6"
     id: |-
       **Lihat dulu sebelum lanjut.** Grid tile membuang detail yang tidak muat, tetapi baru setelah seluruh batas dipotong dan
       dibulatkan, dan banyak titik tetap tersisa. Menyederhanakan lebih dulu membuat tile lebih kecil dan menghemat pekerjaan.
@@ -157,18 +157,18 @@ cells:
       dilihatnya di tile memberikan total yang salah, dan tidak ada yang memperingatkan Anda. Tile dipakai untuk menggambar, dan
       file GeoParquet untuk angka.
 
-      ## 7. Ketika isi sebuah tile terlalu banyak
+      ## 7. Tile dengan terlalu banyak fitur
 
       Desa jumlahnya sedikit. Bagaimana dengan bangunan? Kita mengambil tile dengan bangunan kota terbanyak pada tiga tingkat
       zoom.
   - n: 25
-    en: "a5756a8bef88"
+    en: "3563f436fb9c"
     id: |-
       **Lihat dulu sebelum lanjut.** Pada zoom 12 tile itu lebih dari satu megabyte sebelum dikompresi, untuk bentuk yang lebarnya
       hanya beberapa piksel layar. Solusinya adalah sebuah keputusan, bukan pengaturan: tampilkan bangunan hanya mulai zoom 14,
       dan tampilkan hal lain pada zoom yang lebih jauh, misalnya jumlah bangunan per desa. Bab 19 melakukannya.
 
-      ## 8. Simpan tile-nya
+      ## 8. Menyimpan tile
 
       Tabel dengan `z`, `x`, `y`, dan tile-nya adalah kumpulan tile yang lengkap. Kita menyimpannya sebagai Parquet. Bab 19
       mengemas baris yang sama dalam PMTiles, satu file yang dapat dibaca sebagian demi sebagian oleh peta web, seperti COG.
@@ -201,9 +201,9 @@ cells:
       | Petanya kosong | Koordinatnya bukan dalam EPSG:3857 | `ST_Transform` sebelum `ST_AsMVTGeom` |
       | Data muncul di belahan bumi yang salah | `y` dihitung dari selatan | Pakai `2**z - 1 - y` |
   - n: 31
-    en: "68ab90d9d3e3"
+    en: "0b8167040cc1"
     id: |-
       ## Berikutnya
 
-      Bagian tentang DuckDB berakhir di sini. Bagian VI dimulai dengan [Bab 17](17-which-format-when.ipynb): memilih di antara
+      Bagian tentang DuckDB berakhir di sini. Bagian VI dimulai dengan [Bab 17](17-choosing-a-format.ipynb): memilih di antara
       format-format, membuat katalog, dan menerbitkan tile ini sebagai peta MapLibre yang aktif tanpa server.

@@ -48,11 +48,11 @@ cells:
       - mengenali bangunan yang terhitung dua kali, atau hilang;
       - mengetahui kueri mana yang tetap berhasil ketika datanya tidak muat di memori.
   - n: 3
-    en: "70904f4526b1"
+    en: "ffaa6f15f4b5"
     id: |-
       **Sebelum menjalankan** bab ini, jalankan [Bab 3](03-inside-geoparquet.ipynb), yang menulis `data/villages.parquet`.
 
-      ## 1. Hubungkan dan lihat
+      ## 1. Memuat dan memeriksa data
 
       View memberi file itu nama pendek. View tidak menyimpan data: setiap kueri membaca filenya lagi, dan hanya kolom yang
       diperlukan.
@@ -72,18 +72,18 @@ cells:
       File ini juga memiliki kolom luas dari penerbitnya, `LUASWH`. Membandingkan keduanya adalah uji yang murah untuk data dan
       perhitungannya sekaligus.
   - n: 9
-    en: "e62938272180"
+    en: "1de156c01f25"
     id: |-
       **Lihat dulu sebelum lanjut.** Selisih sekecil ini berarti `LUASWH` memuat jenis luas yang sama, dalam kilometer persegi
       pada elipsoid. Bila sumbunya tertukar, keduanya akan jauh berbeda.
 
-      ## 3. Desa mana yang memuat sebuah titik?
+      ## 3. Menemukan desa dari sebuah titik
 
       `ST_Contains` menguji poligon terhadap titik. Titiknya adalah titik dari Bab 1, di pusat kota.
   - n: 11
-    en: "f984beaa3c68"
+    en: "1a4b4be1603b"
     id: |-
-      ## 4. Desa mana yang bersentuhan?
+      ## 4. Desa yang bertetangga
 
       Menggabungkan tabel dengan dirinya sendiri membandingkan desa satu sama lain. `ST_Intersects` bernilai benar bila dua
       poligon memiliki setidaknya satu titik bersama, sehingga fungsi ini menemukan tetangga, termasuk yang hanya bertemu di
@@ -104,51 +104,51 @@ cells:
 
       `ST_Union_Agg` menggabungkan semua poligon dalam satu kelompok menjadi satu dan menghapus batas di antaranya.
   - n: 17
-    en: "c2258c5162d1"
+    en: "bbf9d50db299"
     id: |-
       **Lihat dulu sebelum lanjut.** Luas totalnya seharusnya sama sebelum dan sesudahnya. Total yang lebih kecil sesudahnya
       berarti ada desa yang tumpang tindih, karena penggabungan menghitung lahan bersama satu kali saja. Kecamatan yang terdiri
       atas beberapa bagian mencakup lahan yang terpisah dari bagian lainnya.
 
-      ## 6. Ke geopandas, untuk membuat peta
+      ## 6. Ekspor ke geopandas
 
       DuckDB menghitung dan geopandas menggambar. Geometrinya berpindah di antara keduanya sebagai WKB, bentuk biner standar.
   - n: 20
-    en: "a87282ac008d"
+    en: "48a3bdf3c97f"
     id: |-
       Batas desa: Badan Informasi Geospasial (BIG). Banyak di antaranya bersifat indikatif (Bab 3).
 
-      ## 7. Kembali ke GeoParquet
+      ## 7. Menulis GeoParquet
 
       `COPY` menulis hasil kueri ke file. Bila kuerinya memiliki kolom geometri, DuckDB juga menulis metadata GeoParquet.
       Membaca file itu dengan pustaka lain menunjukkan bahwa metadatanya memang ada.
   - n: 22
-    en: "ca1f905910c3"
+    en: "83dbeb645fc7"
     id: |-
       **Lihat dulu sebelum lanjut.** Tanpa opsi tambahan, DuckDB menulis metadata versi 1.0, tanpa batas koordinat untuk
       geometrinya. Bab 4 menunjukkan apa yang diubah oleh `GEOPARQUET_VERSION 'V2'`.
 
-      ## 8. Semua bangunan di provinsi
+      ## 8. Memuat bangunan di provinsi
 
       Sejauh ini hanya ada 438 baris. Sekarang kita mengambil semua bangunan Overture Maps di dalam kotak di sekitar DI
       Yogyakarta. Apakah kita memerlukan garis tepinya? Untuk mencari desa sebuah bangunan, satu titik sudah cukup, dan setiap
       bangunan sudah memiliki bounding box dalam empat kolom biasa. Jadi kita mengambil kotaknya dan dua atribut, dan membiarkan
       bentuknya di tempat. Pencarian file yang tepat sama seperti di Bab 1.
   - n: 24
-    en: "8899edbfd024"
+    en: "b9d67e5c1d42"
     id: |-
       **Lihat dulu sebelum lanjut.** Dengan garis tepinya, permintaan yang sama mengambil 204 MB dalam 55 detik, dibandingkan 32
       MB dalam 11 detik untuk kotaknya. Kami mencoba keduanya, dan memakai pusat setiap garis tepi yang sebenarnya di samping
       titik tengah kotaknya: 32 dari 3,5 juta bangunan berpindah desa (ledger L60). Tanyakan lebih dulu kolom mana yang
       diperlukan pertanyaannya.
 
-      ## 9. Satu penggabungan, 1,5 miliar pasangan
+      ## 9. Menggabungkan bangunan dengan desa
 
       3,5 juta bangunan dan 438 desa menghasilkan 1,5 miliar pasangan. Kuerinya hanya satu baris:
   - n: 26
-    en: "3bed10409cf8"
+    en: "a5b0e00743f3"
     id: |-
-      ### Apa kata rencana kueri
+      ### Rencana kueri
 
       Rencananya menunjukkan **penggabungan spasial** (*spatial join*). DuckDB membuat indeks bounding box dari salah satu sisi
       ketika kueri dijalankan, dan menguji bentuk persisnya hanya bila sebuah titik jatuh di dalam kotak. Cara ini bekerja untuk
@@ -171,13 +171,12 @@ cells:
 
       ![Sebuah desa rekaan sebelum dan sesudah dipotong.](../assets/illustrations/12-grid.id.svg){fig-alt="Poligon dengan batas panjang, dan poligon yang sama di atas grid. 20 sel sepenuhnya di dalam, dan 30 sel di tepi memuat sepotong pendek batasnya."}
   - n: 30
-    en: "fe66ce23ebb7"
+    en: "03d8c15d8186"
     id: |-
       **Lihat dulu sebelum lanjut.** Sel yang lebih kecil mempercepat penggabungan dan memperlambat pemotongan. Pemotongan cukup
-      dilakukan satu kali: bila selnya disimpan, titik-titik besok hanya memerlukan waktu penggabungan. Pengguna PostGIS mengenal
-      fungsi serupa dengan nama `ST_Subdivide`.
+      dilakukan satu kali: bila selnya disimpan, titik-titik besok hanya memerlukan waktu penggabungan. PostGIS memiliki fungsi serupa, `ST_Subdivide`.
 
-      ### Beberapa bangunan hilang
+      ### Bangunan yang hilang dalam penggabungan dengan grid
 
       Kolom "Lost" tidak nol. Beberapa puluh bangunan di antara dua juta tidak terlihat dalam tabel persentase, dan tidak ada
       galat yang dilaporkan. Mengapa bisa begitu?
@@ -192,7 +191,7 @@ cells:
       batas baru saat memotong. Solusinya adalah menggeser grid dengan nilai kecil yang tidak bulat, sehingga tidak ada koordinat
       hasil pembulatan yang terletak pada garis.
   - n: 34
-    en: "d9cc9d43f5bf"
+    en: "5bd388e59e69"
     id: |-
       ## 11. Bangunan yang terhitung dua kali
 
@@ -218,14 +217,14 @@ cells:
       dulu ke UTM zona 49 selatan. Dalam derajat, 2.000 akan berarti sesuatu yang sama sekali lain. Berapa banyak bangunan di
       provinsi ini yang berada dalam jarak 2 km dari bangunan yang disebut rumah sakit di peta?
   - n: 40
-    en: "04963bd4729f"
+    en: "c9c249829b97"
     id: |-
       **Lihat dulu sebelum lanjut.** Jaraknya adalah garis lurus dan bukan jalan. Jawabannya juga hanya sebaik petanya: sebagian
       besar bangunan tidak memiliki kelas (jumlahnya tercetak di atas), sehingga rumah sakit yang belum ditandai siapa pun tidak
       ada di sini. Kami sengaja menyertakan rumah sakit di luar provinsi, karena orang yang tinggal di dekat perbatasan
       menggunakannya.
 
-      ## 13. Ketika memorinya terlalu kecil
+      ## 13. Kueri dengan memori terbatas
 
       3,5 juta baris muat di memori laptop mana pun. 2,5 miliar bangunan di seluruh dunia tidak. Kita memperkecil masalahnya, dan
       sebagai gantinya memperkecil memorinya juga: DuckDB hanya boleh memakai 150 MB. DuckDB lalu dapat menulis hasil antara ke

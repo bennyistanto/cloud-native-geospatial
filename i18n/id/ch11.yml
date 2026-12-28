@@ -2,7 +2,7 @@
 # Review: edit the `id` text; the English of each entry is in i18n/en/ch11.yml under the same n.
 # `en` is the sha1[:12] of the English block; build stops when it no longer matches.
 chapter: 11
-source: en/11-zarr-that-grows.ipynb
+source: en/11-appending-and-virtual-zarr.ipynb
 code:
   "    \"\"\"Add twelve months one by one. Returns files written, MB written and MB at the end.\"\"\"": "    \"\"\"Tambahkan dua belas bulan satu per satu. Mengembalikan file yang ditulis, MB yang ditulis, dan MB pada akhirnya.\"\"\""
   "group[\"time\"][59:90] = np.arange(59, 90)                               # days since 2017-01-01, the unit of this axis": "group[\"time\"][59:90] = np.arange(59, 90)                               # hari sejak 2017-01-01, satuan sumbu ini"
@@ -17,10 +17,10 @@ code:
   "#| fig-alt: \"Map of rainfall over Java on 28 November 2017. The heaviest rain lies on the south coast of central and eastern Java, around Yogyakarta, while the north and the west are much drier.\"": "#| fig-alt: \"Peta curah hujan di Jawa pada 28 November 2017. Hujan terlebat berada di pantai selatan Jawa bagian tengah dan timur, di sekitar Yogyakarta, sedangkan bagian utara dan barat jauh lebih kering.\""
 cells:
   - n: 0
-    en: "1cd3e93f5826"
+    en: "7b73ff15cedc"
     id: |-
       ---
-      title: "Bab 11: Zarr yang terus bertambah"
+      title: "Bab 11: Menambah data Zarr, dan Zarr virtual"
       glance:
         build: "store yang menerima curah hujan baru setiap bulan, salinannya dengan detail yang lebih rendah, dan Zarr virtual di atas 7 GB netCDF yang tetap berada di tempatnya"
         needs: "sample-data/rain-java.zarr dari repositori; koneksi internet"
@@ -28,9 +28,9 @@ cells:
         level: "Python, NumPy, dan pandas; Bab 9 dan 10"
       ---
   - n: 1
-    en: "f9ffa4c30218"
+    en: "0e65500faed3"
     id: |-
-      # Bab 11: Zarr yang terus bertambah
+      # Bab 11: Menambah data Zarr, dan Zarr virtual
 
       Data cuaca tidak pernah selesai: bulan baru datang, dan store harus menerimanya ketika orang sedang membaca. Bab ini
       mengukur biaya pertumbuhan itu dan menunjukkan bagaimana pembaca bisa melewatkannya. Setelah itu bab ini beralih ke data
@@ -48,16 +48,16 @@ cells:
       - menjawab pertanyaan tentang biaya dengan SQL pada daftar chunk;
       - menggabungkan file yang chunk-nya tidak pas satu sama lain.
   - n: 3
-    en: "e450b995bbf0"
+    en: "6fb2c208ee9f"
     id: |-
-      ## 1. Bulan baru datang
+      ## 1. Menambah satu bulan
 
       Kita menyusun tahun 2017 bulan demi bulan, seolah-olah setiap bulan baru saja diterbitkan, dalam tiga tata letak. Setelah
       setiap bulan kita menjumlahkan file yang harus ditulis.
 
       ![File yang disentuh setiap bulan di tahun 2017 bila satu chunk berisi 64 hari.](../assets/illustrations/11-growth.id.svg){fig-alt="Tabel dua belas bulan dan enam chunk. Setiap chunk ditulis pertama kali di satu bulan, lalu ditulis ulang di bulan-bulan berikutnya."}
   - n: 5
-    en: "ebe1aa9787dd"
+    en: "9688854f046e"
     id: |-
       **Lihat dulu sebelum lanjut.** Kolom terakhir menyatakan berapa kali rata-rata sebuah byte ditulis. Chunk satu hari ditulis
       satu kali dan tidak pernah disentuh lagi. Chunk 64 hari menunggu bulan ketiganya, dan ditulis ulang setiap kali. Shard
@@ -66,7 +66,7 @@ cells:
       Ini aturan Bab 10 dengan tambahan waktu: shard sebaiknya tidak lebih panjang daripada data yang datang sekaligus. Bila
       pembaca memerlukan shard yang panjang, kumpulkan dulu hari-hari baru di store kecil, dan tulis shard-nya setelah penuh.
 
-      ## 2. Pembaca yang tidak melihat data baru
+      ## 2. Metadata yang usang setelah penambahan
 
       Sebuah store sering memiliki metadata terkonsolidasi, salinan di tingkat teratas yang dibaca Bab 9. Kita menulis Januari
       dan Februari dengan xarray, yang menjaga salinan itu tetap mutakhir. Lalu program lain menambahkan Maret hanya dengan
@@ -89,21 +89,21 @@ cells:
       yang dapat dikurangi bukan hanya ruang melainkan juga waktu. Kita menyimpan hujan harian, jumlah bulanan, dan jumlah
       bulanan pada grid yang empat kali lebih kasar.
   - n: 9
-    en: "3f5a10839313"
+    en: "92ebebfb9244"
     id: |-
       **Lihat dulu sebelum lanjut.** Curah hujan tahunan rata-rata hampir sama di setiap tingkat, dan tingkat yang paling kasar
       hanya memerlukan sebagian kecil byte. Rata-rata yang kasar sedikit berbeda karena satu piksel kasar di pantai dihitung sama
       dengan satu piksel di pedalaman.
 
-      Baris di atas tabel adalah jebakan dalam pembuatan salinan seperti ini. Jumlah dari ketiadaan adalah 0, sehingga tanpa
+      Baris di atas tabel menunjukkan kesalahan yang umum dalam pembuatan salinan seperti ini. Jumlah dari ketiadaan adalah 0, sehingga tanpa
       `min_count` laut mendapat hujan 0 mm di tempat yang tidak memiliki data, dan rata-ratanya turun setengahnya. Bab 9
       menunjukkan kekeliruan yang sama dengan chunk yang hilang.
   - n: 11
-    en: "af4e502a049a"
+    en: "017b7e4a425e"
     id: |-
       Curah hujan: CHIRPS version 3, Climate Hazards Center, University of California, Santa Barbara, CC BY 4.0 (ledger L32).
 
-      ## 4. NetCDF sudah hampir menjadi Zarr
+      ## 4. Membaca file netCDF sebagai Zarr
 
       Sebagian besar data iklim tidak tersimpan dalam Zarr. Hujan di bagian ini berasal dari file netCDF, satu untuk setiap
       tahun. File netCDF-4 adalah file HDF5, dan HDF5 juga memotong array menjadi chunk terkompresi. File itu memiliki indeks
@@ -112,24 +112,24 @@ cells:
 
       ![Zarr virtual: sebuah nama menuju satu baris di daftar, dan baris itu menuju byte di file netCDF.](../assets/illustrations/11-virtual.id.svg){fig-alt="Diagram. Pustaka meminta chunk c/10/5/9, daftar memberikan file, letak, dan panjangnya, lalu satu potongan file 2017 diambil."}
   - n: 13
-    en: "a4e2184744cc"
+    en: "dab4c462be45"
     id: |-
       **Lihat dulu sebelum lanjut.** Kurang dari satu megabyte menyatakan letak semua isi file sebesar 3,5 GB. Prosesnya memakan
       waktu, karena indeksnya tersebar di seluruh file dan setiap langkah menunggu langkah sebelumnya. Hal ini hanya perlu
       dilakukan satu kali: daftarnya dapat disimpan dan dibagikan.
 
-      ## 5. Bertanya kepada daftar, bukan kepada data
+      ## 5. Mengkueri daftar chunk
 
       Daftar itu adalah tabel biasa, sehingga DuckDB dapat menjawab pertanyaan tentang biaya sebelum satu nilai pun diambil.
       Baris dihitung dari 60 LS dan kolom dari 180 BB, dengan langkah 0,05 derajat.
   - n: 15
-    en: "cd4b46507541"
+    en: "9d209249f4a0"
     id: |-
       **Lihat dulu sebelum lanjut.** Biaya untuk satu provinsi kecil sama dengan biaya untuk seluruh Jawa, karena satu chunk
       mencakup 30 kali 10 derajat. Itulah chunk yang dipilih penerbitnya. Store virtual menghemat penyalinan, tetapi tidak dapat
       mengubah tata letaknya.
 
-      ## 6. Store yang dibuat dari sebuah fungsi
+      ## 6. Store virtual
 
       Bab 9 menyatakan bahwa store adalah kamus dari nama ke byte. Store tidak harus ada di diska. Kita menulis sebuah store yang
       `get`-nya mengambil sepotong file netCDF, lalu menyerahkannya kepada zarr.

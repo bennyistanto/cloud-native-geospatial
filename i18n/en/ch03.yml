@@ -77,9 +77,9 @@ cells:
       **Look before moving on.** Many boundaries are marked `Batas Indikatif`, indicative, which means that they are not
       settled. The tutorial uses them to teach file formats, not to decide where a village ends.
   - n: 7
-    en: "88e67d007832"
+    en: "4a8ee620e477"
     text: |-
-      **Look before moving on.** On a small local file GeoParquet wins little: nearly all the bytes are coordinates, which
+      **Look before moving on.** On a small local file GeoParquet has only a small advantage: nearly all the bytes are coordinates, which
       compress poorly, and reading everything is no faster than with the Shapefile. Its design pays when a reader wants a
       part of a large file, above all over a network. The rest of the chapter shows how that works.
 
@@ -120,21 +120,21 @@ cells:
 
       The table must agree with what a tested library reads:
   - n: 17
-    en: "f8d91f58ed96"
+    en: "7a906526d6b8"
     text: |-
-      ## 4. One geometry, by hand
+      ## 4. Decode one geometry
 
       A column chunk is a series of **pages**, each with a small header of its own. We read the first page of the geometry
       column, undo the compression, and look at the first value.
   - n: 19
-    en: "1cad21bf6f69"
+    en: "d486ad70d9f2"
     text: |-
       Those bytes are WKB, well-known binary: a byte for the byte order, four for the type, then counts and coordinates.
       Six stands for a multipolygon, which holds polygons, which hold rings, which hold pairs of numbers.
 
-      ![The first 27 bytes of the first village, taken apart.](../assets/illustrations/03-wkb.en.svg){fig-alt="Row of labelled bytes: byte order, type 6 multipolygon, 2 parts, byte order, type 3 polygon, 1 ring, 25 points, and then the coordinates."}
+      ![The first 27 bytes of the first village, field by field.](../assets/illustrations/03-wkb.en.svg){fig-alt="Row of labelled bytes: byte order, type 6 multipolygon, 2 parts, byte order, type 3 polygon, 1 ring, 25 points, and then the coordinates."}
   - n: 21
-    en: "99888177e56c"
+    en: "fe9c6c200572"
     text: |-
       **Look before moving on.** Each point costs 16 bytes, two numbers of 8, and longitude comes first (ledger L16). A
       number of 8 bytes can hold far more decimals than any survey measures, and those extra digits are why the column
@@ -143,7 +143,7 @@ cells:
       The page was a *dictionary* page. The writer tries to store each distinct value once and to refer to it by number. No
       two villages have the same shape, so for geometry this saves nothing. For names it saves a lot, as we see next.
 
-      ## 5. One column of names, by hand
+      ## 5. Decode one column of names
 
       `WADMKK` holds one of five names in each of the 438 rows.
   - n: 23
@@ -192,9 +192,9 @@ cells:
 
       Finally, the row groups that can hold our point:
   - n: 32
-    en: "30b9ed17c1f7"
+    en: "02ed9dd40849"
     text: |-
-      ## 8. A whole spatial query, by hand
+      ## 8. A complete spatial query without a Parquet library
 
       We now have every part of a query engine except one: a function that reads any column. It must handle two things that
       section 5 could ignore. A column can have several pages, some with a dictionary and some without. And a value can be

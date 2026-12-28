@@ -31,9 +31,9 @@ Python or in GIS.
   the directories of a COG, the index of a Zarr shard, the tiles of a PMTiles file.
 - **It measures.** Requests, bytes and seconds are counted in the notebook. The same search costs 661 requests on a
   folder of small files and 3 on one Parquet file (Chapter 18).
-- **It takes both sides.** You read what others published, and then write your own files and test what the choices of
+- **It covers reading and writing.** You read what others published, and then write your own files and test what the choices of
   order, block size and chunk shape cost your readers.
-- **DuckDB beyond tables.** Part V uses SQL for terrain, for the comparison of two releases, for web services and for
+- **DuckDB for terrain, web services and tiles.** Part V uses SQL for terrain, for the comparison of two releases, for web services and for
   map tiles.
 - **Every chapter ends with a checkpoint** that stops with an error if its results are not what the text states.
 
@@ -67,7 +67,7 @@ flowchart TB
   S["Files on web servers<br/>buildings, elevation, land cover, weather, scene lists"] -->|Ch 1 and 2| A["A first answer from a part of a file<br/>and a way to predict the seconds"]
   A -->|Ch 3 to 5| B["GeoParquet<br/>villages and buildings, sorted, split and indexed"]
   A -->|Ch 6 to 8| C["COG<br/>elevation and land cover of the province"]
-  A -->|Ch 9 to 11| D["Zarr<br/>four years of daily rain that can grow"]
+  A -->|Ch 9 to 11| D["Zarr<br/>four years of daily rain, extended month by month"]
   B -->|Ch 12, 14 to 16| E["Answers in SQL<br/>joins, changes, web services, tiles"]
   C -->|Ch 13| E
   E -->|Ch 17 and 18| F["The right format for each question<br/>and a catalogue to find the files"]
